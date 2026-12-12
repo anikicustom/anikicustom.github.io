@@ -38,7 +38,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 32px;color:var(--mute);font
 {
   // 新工具加在這裡：name 名稱、desc 一句說明、href 路徑、updated 最後更新
   const tools = [
-    { name: '照片變 3D 點雲', desc: '丟一張照片，AI 估算深度，變成可以轉動的彩色點雲，可下載 .ply 匯入 Blender。', href: 'tools/pointcloud/', updated: '2026-12-12', ver: 'v1.3' }
+    { name: '照片變 3D 點雲', desc: '丟一張照片，AI 估算深度，變成可以轉動的彩色點雲，可下載 .ply 匯入 Blender。', href: 'tools/pointcloud/', updated: '2026-12-12', ver: 'v1.4' }
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   document.getElementById('list').innerHTML = tools.map(t =>

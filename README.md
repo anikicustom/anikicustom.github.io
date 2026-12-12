@@ -23,7 +23,7 @@
 入口頁的卡片在 `index.html` 的 `tools` 陣列，`cat: 'tool'` 或 `cat: 'play'` 決定放在哪一區。
 
 ### VRoid 直播小舞台的預設角色
-在 `tools/vroid-stage/` 放一個 `default.vrm`，頁面打開就會自動載入它；沒有這個檔就維持「把 .vrm 檔拖進來」。只放授權允許再散布的模型（例如 VRoid 官方標示 CC0 的 HairSample、Base 模型），並在頁尾註明角色來源。
+在 `tools/vroid-stage/` 放一個 `default.vrm`，頁面打開就會自動載入它；沒有這個檔就維持「把 .vrm 檔拖進來」。目前放的是站長自製的「NEET廢人」（作者 TTY，約 13 MB），頁尾有註明。換角色時只放自己做的或授權允許再散布的模型，並更新頁尾的角色來源。
 
 每個作品的更新紀錄在各自資料夾的 `CHANGELOG.md`。
 

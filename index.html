@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3D 教學小工具</title>
+<title data-t="title">3D 教學小工具</title>
 <meta name="description" content="一系列打開網頁就能用的 3D 教學小工具，不用安裝、不用登入。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,27 +24,59 @@ a.card:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 .card .meta{font-size:13px;color:var(--acc)}
 .soon{padding:20px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);display:grid;place-items:center;min-height:180px;text-align:center}
 footer{max-width:1100px;margin:0 auto;padding:0 20px 32px;color:var(--mute);font-size:13px}
+header{position:relative;padding-right:96px}
+.lang{position:absolute;top:12px;right:14px;min-height:40px;padding:6px 12px;font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:#1c2633;color:var(--mute);cursor:pointer}
+.lang span.on{color:var(--acc);font-weight:700}
+.lang:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 </style>
 <script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <header>
-  <h1>3D 教學小工具</h1>
-  <p>打開網頁就能用，不用安裝、不用登入。照片和檔案都在你自己的瀏覽器裡處理，不會上傳。</p>
+  <button id="langBtn" class="lang" type="button" aria-label="切換語言 / Switch language"><span data-l="zh">中</span> / <span data-l="en">EN</span></button>
+  <h1 data-t="h1">3D 教學小工具</h1>
+  <p data-t="sub">打開網頁就能用，不用安裝、不用登入。照片和檔案都在你自己的瀏覽器裡處理，不會上傳。</p>
 </header>
 <main id="list"></main>
-<footer><p>最後更新：<span id="updated"></span></p></footer>
+<footer><p><span id="updLbl">最後更新：</span><span id="updated"></span></p></footer>
+<script id="i18n">
+{
+  // 中 / EN 切換：第一次照瀏覽器語言，之後記住選擇（同網站的工具共用）
+  const KEY = 'aniki-tools-lang';
+  let lang = null; try { lang = localStorage.getItem(KEY); } catch { }
+  if (lang !== 'zh' && lang !== 'en') lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+  const EN = {"title": "Tiny 3D teaching tools", "h1": "Tiny 3D teaching tools", "sub": "Open a page and start. Nothing to install, no sign-in. Your photos and files are processed in your own browser and never uploaded."};
+  const ZH = {}, subs = [];
+  globalThis.L = (zh, en) => lang === 'en' ? en : zh;
+  globalThis.onLang = fn => { subs.push(fn); };
+  const apply = () => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+    document.querySelectorAll('[data-t]').forEach(el => { const k = el.dataset.t; if (!(k in ZH)) ZH[k] = el.innerHTML; el.innerHTML = lang === 'en' && k in EN ? EN[k] : ZH[k]; });
+    document.querySelectorAll('[data-t-aria]').forEach(el => { const k = el.dataset.tAria, z = 'aria:' + k; if (!(z in ZH)) ZH[z] = el.getAttribute('aria-label'); el.setAttribute('aria-label', lang === 'en' && k in EN ? EN[k] : ZH[z]); });
+    document.querySelectorAll('#langBtn [data-l]').forEach(s => s.classList.toggle('on', s.dataset.l === lang));
+    subs.forEach(fn => { try { fn(lang); } catch (e) { console.warn(e); } });
+  };
+  const btn = document.getElementById('langBtn');
+  if (btn) btn.addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; try { localStorage.setItem(KEY, lang); } catch { } apply(); });
+  globalThis.applyLang = apply;
+  apply();
+}
+</script>
 <script>
 {
-  // 新工具加在這裡：name 名稱、desc 一句說明、href 路徑、updated 最後更新
+  // 新工具加在這裡：name/desc 中文、name_en/desc_en 英文、href 路徑、updated 最後更新、ver 版本
   const tools = [
-    { name: '照片變 3D 點雲', desc: '丟一張照片，AI 估算深度，變成可以轉動的 3D，可下載點雲、網格、高斯潑濺匯入 Blender。', href: 'tools/pointcloud/', updated: '2026-12-12', ver: 'v1.5' }
+    { name: '照片變 3D 點雲', name_en: 'Photo to 3D', desc: '丟一張照片，AI 估算深度，變成可以轉動的 3D，可下載點雲、網格、高斯潑濺匯入 Blender。', desc_en: 'Drop in a photo, AI estimates depth and turns it into 3D you can spin. Download a point cloud, mesh or Gaussian splats for Blender.', href: 'tools/pointcloud/', updated: '2026-12-12', ver: 'v1.6' }
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  document.getElementById('list').innerHTML = tools.map(t =>
-    `<a class="card" href="${esc(t.href)}"><h2>${esc(t.name)}</h2><p>${esc(t.desc)}</p><span class="meta">${esc(t.ver)} · 更新於 ${esc(t.updated)}</span></a>`).join('')
-    + '<div class="soon">更多工具陸續加入</div>';
-  document.getElementById('updated').textContent = tools.map(t => t.updated).sort().pop();
+  const render = () => {
+    document.getElementById('list').innerHTML = tools.map(t =>
+      `<a class="card" href="${esc(t.href)}"><h2>${esc(L(t.name, t.name_en))}</h2><p>${esc(L(t.desc, t.desc_en))}</p><span class="meta">${esc(t.ver)} · ${L('更新於 ', 'updated ')}${esc(t.updated)}</span></a>`).join('')
+      + `<div class="soon">${L('更多工具陸續加入', 'More tools on the way')}</div>`;
+    document.getElementById('updLbl').textContent = L('最後更新：', 'Last updated: ');
+    document.getElementById('updated').textContent = tools.map(t => t.updated).sort().pop();
+  };
+  onLang(render); render();
 }
 </script>
 </body>

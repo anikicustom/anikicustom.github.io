@@ -18,3 +18,8 @@
 ```html
 <script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 ```
+
+## 中 / EN 切換（新工具照這個做）
+- 複製工具頁 `<script>` 裡的 i18n 小段：`KEY = 'aniki-tools-lang'`（全站共用）、右上角 `#langBtn`、`L(中文, English)`、`onLang(fn)`。
+- 固定文字加 `data-t="key"`，在 EN 字典放英文；程式裡的訊息用 `L('中文', 'English')`。
+- 入口頁 `tools` 陣列每個工具加 `name_en`、`desc_en`。

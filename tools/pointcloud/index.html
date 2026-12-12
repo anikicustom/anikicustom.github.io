@@ -134,10 +134,11 @@ footer ul{margin:4px 0 0;padding-left:20px}
 </section>
 
 <footer>
-  <p>製作日期：2026-12-12 · 最後更新：2026-12-12（v1.2）</p>
+  <p>製作日期：2026-12-12 · 最後更新：2026-12-12（v1.3）</p>
   <details>
     <summary>更新紀錄</summary>
     <ul>
+      <li>v1.3（2026-12-12）：統計「生成點雲」和「下載 PLY」的次數。</li>
       <li>v1.2（2026-12-12）：加上匿名的造訪人數統計（GoatCounter，不用 cookie）。</li>
       <li>v1.1（2026-12-12）：加上分享按鈕（複製連結、LINE、Facebook）。</li>
       <li>v1.0（2026-12-12）：第一版。照片估深度、彩色點雲、下載 .ply 與深度圖。</li>
@@ -449,6 +450,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 6000);
       $('savePly').disabled = $('saveDepth').disabled = false;
       msg(`完成：${cloud.count.toLocaleString()} 個點（用 ${mode} 計算）`);
+      track('pointcloud-generate', '照片變 3D 點雲：生成點雲');
     } catch (e) {
       console.error(e); hideBusy(); drop.classList.remove('hide');
       msg('計算失敗：' + (e && e.message || e), true);
@@ -503,8 +505,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     msg('已下載：' + name);
   }
+  // 匿名次數統計（GoatCounter 事件，只記次數）
+  const track = (path, title) => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title, event: true }); } catch { } };
   const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
-  $('savePly').addEventListener('click', () => { if (cloud) save(`pointcloud_${stamp()}.ply`, P3.ply(cloud, 2)); });
+  $('savePly').addEventListener('click', () => { if (cloud) { save(`pointcloud_${stamp()}.ply`, P3.ply(cloud, 2)); track('pointcloud-download-ply', '照片變 3D 點雲：下載 PLY'); } });
   $('saveDepth').addEventListener('click', () => { if (!depthRaw) return; depthCanvas().toBlob(async b => save(`depth_${stamp()}.png`, new Uint8Array(await b.arrayBuffer())), 'image/png'); });
 
   // ---------- 分享 ----------

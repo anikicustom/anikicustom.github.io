@@ -11,3 +11,10 @@
 ## 使用的開放資源
 - 深度模型：Depth Anything V2 Small（ONNX 版本由 onnx-community 提供，透過 Hugging Face 載入）
 - Transformers.js、three.js
+
+## 人數統計
+每個新工具頁的 `</head>` 前都要加上這行 GoatCounter（後台：https://anikitools.goatcounter.com）：
+
+```html
+<script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+```

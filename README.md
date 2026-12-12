@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | [照片變 3D 點雲](tools/pointcloud/) | 一張照片 → AI 估深度 → 點雲、網格、高斯潑濺，可下載 | v1.6 |
 | [3D 檢視器](tools/viewer/) | 拖進模型看尺寸、面數、貼圖；支援 .glb .gltf .fbx .obj .stl .ply .spz .splat | v1.0 |
+| [居家空氣流動規劃器](tools/airflow/) | 畫格局、放新風機／清淨機，看 CO₂、PM2.5、TVOC、空氣齡怎麼變（簡化教學模型，只有中文） | v1.0 |
 
 每個工具的更新紀錄在各自資料夾的 `CHANGELOG.md`。
 

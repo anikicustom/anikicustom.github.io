@@ -67,7 +67,8 @@ header{position:relative;padding-right:96px}
   // 新工具加在這裡：name/desc 中文、name_en/desc_en 英文、href 路徑、updated 最後更新、ver 版本
   const tools = [
     { name: '照片變 3D 點雲', name_en: 'Photo to 3D', desc: '丟一張照片，AI 估算深度，變成可以轉動的 3D，可下載點雲、網格、高斯潑濺匯入 Blender。', desc_en: 'Drop in a photo, AI estimates depth and turns it into 3D you can spin. Download a point cloud, mesh or Gaussian splats for Blender.', href: 'tools/pointcloud/', updated: '2026-12-12', ver: 'v1.6' },
-    { name: '3D 檢視器', name_en: '3D Viewer', desc: '把模型拖進來看一眼：尺寸、面數、貼圖對不對，確認了再進 Unreal。網格、點雲、高斯潑濺都能看。', desc_en: 'Drop a model in to check its size, polygon count and textures before it goes into Unreal. Works with meshes, point clouds and Gaussian splats.', href: 'tools/viewer/', updated: '2026-12-12', ver: 'v1.0' }
+    { name: '3D 檢視器', name_en: '3D Viewer', desc: '把模型拖進來看一眼：尺寸、面數、貼圖對不對，確認了再進 Unreal。網格、點雲、高斯潑濺都能看。', desc_en: 'Drop a model in to check its size, polygon count and textures before it goes into Unreal. Works with meshes, point clouds and Gaussian splats.', href: 'tools/viewer/', updated: '2026-12-12', ver: 'v1.0' },
+    { name: '居家空氣流動規劃器', name_en: 'Home Airflow Planner', desc: '畫出自家格局，放上新風機、清淨機或抽油煙機，看空氣怎麼流、哪個房間 CO₂ 會悶，比較不同方案的效果和花費。', desc_en: 'Sketch a floor plan, add a fresh-air unit, purifier or range hood, and see how air moves, which room gets stuffy, and what each option costs. (Chinese only for now)', href: 'tools/airflow/', updated: '2026-12-12', ver: 'v1.0' }
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const render = () => {

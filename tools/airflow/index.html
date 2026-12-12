@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>居家空氣流動規劃器</title>
+<meta name="description" content="畫出自家格局、放上新風機或清淨機，看空氣怎麼流、哪個房間會悶。打開網頁就能用的簡化教學模型。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm drafting-table tool, clear and practical
+   IDEA: an architect's floor-plan sheet that breathes — the plan itself shows air
+   PICTURE: the live grid plan with heat colours and flow arrows, top of page
+   COLOUR and TYPE: white paper, charcoal ink, blueprint blue, orange accent; Noto Sans TC
+   LAYOUT: tool rail | plan | inspector; stacks to plan, tools, inspector on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f5,#0e1418);--paper:light-dark(#ffffff,#151c22);--ink:light-dark(#16212b,#e2e8ee);--mute:light-dark(#5a6772,#93a2ae);--line:light-dark(#d5dde4,#28333c);--blue:light-dark(#1d5fc0,#62a0f2);--acc:light-dark(#d9480f,#ff7d3f);--wall:light-dark(#18232d,#e6ecf1);--arrow:light-dark(#0f1923,#f2f5f8);--soft:light-dark(#f5f8fa,#1b242b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0;text-wrap:balance;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 網站版：分享列與頁尾 */
+.share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 max(2vw,14px) 12px}
+.share a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none}
+.share a:hover{border-color:var(--blue)}.share a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.share .lbl{font-size:14px;color:var(--mute);margin-right:4px}
+.sitefoot{padding:0 max(2vw,14px) 28px;color:var(--mute);font-size:13px}
+.sitefoot p{margin:0 0 4px}
+.sitefoot a{color:var(--blue)}
+.sitefoot summary{cursor:pointer;min-height:32px}
+.sitefoot ul{margin:4px 0 0;padding-left:20px}
+</style>
+<script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;padding:18px max(2vw,14px) 10px}
+.top p{margin:4px 0 0;color:var(--mute);max-width:68ch}
+.clock{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.time{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;min-width:4.2em}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--paper);border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--blue)}.btn:focus-visible,.tb:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+select,input[type=number],input[type=text]{min-height:38px;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:0 8px;font-size:16px}
+</style>
+<header class="top">
+  <div>
+    <h1>居家空氣流動規劃器</h1>
+    <p>畫出自家格局、放上新風機或清淨機，看空氣怎麼流、哪個房間會悶。簡化教學模型：適合比較方案，不是工程驗證。</p>
+  </div>
+  <div class="clock">
+    <span class="time" id="clk">22:00</span>
+    <button class="btn pri" id="play">暫停</button>
+    <select id="speed" aria-label="模擬速度">
+      <option value="60">1 分鐘／秒</option><option value="300" selected>5 分鐘／秒</option><option value="900">15 分鐘／秒</option><option value="3600">1 小時／秒</option>
+    </select>
+    <button class="btn" id="ff1">快轉 1 小時</button>
+    <button class="btn" id="ff8">快轉 8 小時</button>
+    <button class="btn" id="reset">濃度歸零</button>
+  </div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:150px minmax(0,1fr) 340px;gap:12px;padding:0 max(2vw,14px) 20px;align-items:start}
+.rail,.side,.planbox{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.rail{padding:10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+.rail h3{font-size:12px;color:var(--mute);margin:8px 4px 2px;font-weight:500}
+.tb{display:flex;align-items:center;gap:8px;min-height:38px;padding:3px 8px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;text-align:left;width:100%}
+.tb:hover{background:var(--soft)}.tb.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.ic{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.ic.sq{border-radius:5px}
+.rail select{width:100%;margin:2px 0 4px}
+.planbox{padding:10px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 12px;min-height:38px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:var(--paper)}
+.stage{overflow:auto;position:relative;touch-action:none}
+canvas{display:block;cursor:crosshair}
+.legend{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.ramp{height:10px;width:200px;border-radius:5px}
+.status{font-size:13px;color:var(--mute);min-height:1.5em;margin-top:4px;font-variant-numeric:tabular-nums}
+.results{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:14px;align-items:start}
+.results h2{font-size:16px;margin:0 0 8px}
+.side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;padding:0 14px 14px}
+.tabs{position:sticky;top:0;background:var(--paper);display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -14px 10px;padding:8px 8px 0;z-index:2}
+.tabs button{border:0;background:none;padding:8px 9px;min-height:40px;cursor:pointer;border-bottom:3px solid transparent;color:var(--mute);font-weight:500}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--blue)}
+.side h2{font-size:16px;margin:4px 0 8px}
+.side h2+.note{margin-top:-4px}
+.fld{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;align-items:center;margin:6px 0}
+.fld label{font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.pane ol,.pane ul{padding-left:1.3em;margin:6px 0}.pane li{margin:5px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+.base{display:block;font-size:11px;color:var(--mute)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.kpi div{background:var(--soft);border-radius:8px;padding:6px 8px}
+.kpi b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mute)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+@media(max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}.rail,.side{position:static;max-height:none}.rail{flex-direction:row;flex-wrap:wrap;order:2}.rail h3{width:100%}.tb{width:auto}.rail select{width:auto}.planbox{order:1}.side{order:3}}
+@media(max-width:700px){.results{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="work">
+  <nav class="rail" id="rail" aria-label="工具">
+    <h3>格局</h3>
+    <button class="tb on" data-tool="select"><span class="ic" style="background:#56636e">選</span>選取／移動</button>
+    <button class="tb" data-tool="room"><span class="ic" style="background:#3a4752">房</span>畫房間</button>
+    <select id="rtype" aria-label="房間類型"></select>
+    <button class="tb" data-tool="door"><span class="ic" style="background:#9a5b2a">門</span>門</button>
+    <button class="tb" data-tool="window"><span class="ic" style="background:#1d5fc0">窗</span>窗</button>
+    <button class="tb" data-tool="arch"><span class="ic" style="background:#7b8792">口</span>開口</button>
+    <button class="tb" data-tool="erase"><span class="ic" style="background:#b23a3a">刪</span>刪除</button>
+    <h3>改善設備</h3>
+    <div id="devtools"></div>
+    <h3>室內污染源</h3>
+    <div id="srctools"></div>
+    <h3>外部污染源（放屋外）</h3>
+    <div id="exttools"></div>
+  </nav>
+
+  <div class="planbox">
+    <div class="bar">
+      <div class="seg" id="layers"></div>
+      <div class="seg"><button id="arrowsBtn" class="on">流向箭頭</button></div>
+      <button class="btn" id="undo">復原</button>
+      <button class="btn" id="sample">載入範例</button>
+      <button class="btn" id="clear">清空</button>
+    </div>
+    <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+    <div class="legend" id="legend"></div>
+    <div class="status" id="status">滑過平面圖可看該格數值</div>
+    <div class="results">
+      <div>
+        <h2>全戶結果</h2>
+        <div class="kpi" id="kpi"></div>
+        <div class="row"><button class="btn" id="saveBase">存成比較基準</button><button class="btn" id="clrBase">清除基準</button></div>
+        <p class="note">存基準後再改設備或門窗，表格會顯示「改前（小字）→ 改後」。</p>
+      </div>
+      <div style="overflow-x:auto"><table id="res"></table></div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="tabs" id="tabs" role="tablist">
+      <button data-tab="props" class="on">屬性</button><button data-tab="env">環境</button><button data-tab="file">畫布與存檔</button><button data-tab="help">說明</button>
+    </div>
+    <div class="pane" data-pane="props" id="props"></div>
+    <div class="pane" data-pane="env" hidden>
+      <h2>天氣與室外</h2>
+      <div class="fld"><label for="gW">室外風速 m/s</label><input type="number" id="gW" step="0.5" min="0" max="10"></div>
+      <div class="fld"><label for="gD">風從哪吹來</label><select id="gD"></select></div>
+      <div class="fld"><label for="gN">平面圖上方朝</label><select id="gN"></select></div>
+      <div class="fld"><label for="gPM">室外 PM2.5</label><input type="number" id="gPM" step="1" min="0"></div>
+      <div class="fld"><label for="gCO">室外 CO₂ ppm</label><input type="number" id="gCO" step="10" min="350"></div>
+      <div class="fld"><label for="gH">天花板高 m</label><input type="number" id="gH" step="0.1" min="2.2" max="4"></div>
+      <h2 style="margin-top:14px">四周環境</h2>
+      <div id="sides"></div>
+      <p class="note">巷道依「對面樓高 ÷ 巷寬」折減風壓；封閉防火巷幾乎無風、污染散不掉；鄰棟共壁視為封死。具體的油煙、燒金紙等請用左側「外部污染源」放在屋外。</p>
+      <h2 style="margin-top:14px">門窗一次切換</h2>
+      <div class="row"><button class="btn" id="doorsC">門全關</button><button class="btn" id="doorsO">門全開</button><button class="btn" id="winC">窗全關</button><button class="btn" id="winO">窗開一半</button></div>
+    </div>
+    <div class="pane" data-pane="file" hidden>
+      <h2>我的格局</h2>
+      <div class="row"><input type="text" id="psName" placeholder="例如：我家、爸媽家" style="flex:1 1 10em" aria-label="格局名稱"><button class="btn pri" id="psSave">存成新格局</button></div>
+      <div id="psList" style="margin-top:8px"></div>
+      <p class="note">只存在這台電腦的這個瀏覽器裡，不會上傳。清除瀏覽器資料會一併刪掉，重要的格局請「複製備份」貼到記事本保存。</p>
+      <details style="margin-top:8px"><summary style="cursor:pointer">備份與匯入</summary>
+        <div class="row" style="margin:8px 0"><button class="btn" id="psCopy">複製全部格局（文字）</button><label class="btn" style="display:inline-flex;align-items:center">選擇備份檔<input type="file" id="psFile" accept=".json,.txt,application/json,text/plain" hidden></label></div>
+        <textarea id="psText" rows="4" style="width:100%;font-size:14px;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:8px" placeholder="把備份文字貼在這裡，再按「匯入」"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn" id="psImport">匯入</button></div>
+      </details>
+      <h2 style="margin-top:16px">畫布</h2>
+      <div class="fld"><label for="cW">寬 m</label><input type="number" id="cW" step="0.5" min="10" max="60"></div>
+      <div class="fld"><label for="cH">深 m</label><input type="number" id="cH" step="0.5" min="7" max="60"></div>
+      <div class="row" style="margin-bottom:6px"><button class="btn" data-sh="-1,0" aria-label="整體左移">←</button><button class="btn" data-sh="0,-1" aria-label="整體上移">↑</button><button class="btn" data-sh="0,1" aria-label="整體下移">↓</button><button class="btn" data-sh="1,0" aria-label="整體右移">→</button><button class="btn" id="center">置中</button></div>
+      <p class="note">箭頭每按一次整體移動 0.5 m；碰到右邊或下邊會自動加大畫布。移動後濃度會重設。</p>
+    </div>
+    <div class="pane" data-pane="help" hidden>
+      <h2>怎麼用</h2>
+      <ol>
+        <li>選「畫房間」，挑類型後在格點上拖出長方形（每格 0.5 m），點房間可輸入精確尺寸。</li>
+        <li>選「門／窗／開口」，沿房間邊線拖曳。點選窗可設開啟比例、窗台高、窗高。</li>
+        <li>到「環境」分頁設定巷道、防火巷、樓梯間等四周條件。</li>
+        <li>放上室內污染源（人、瓦斯爐、新家具），以及屋外的外部污染源（鄰居排油煙口、燒金紙、餐廳排煙等），外部源可設排放時段。</li>
+        <li>按「存成比較基準」，再加設備或改門窗，看平面圖下方表格怎麼變。</li>
+        <li>小技巧：關窗時抽油煙機會「抽不動」；新風機的進氣口朝向防火巷，煮飯時段會把油煙吸進來。</li>
+      </ol>
+      <h2 style="margin-top:14px">模型假設與限制</h2>
+      <ul>
+        <li>壓力：每個房間一個壓力（多區模型，概念同 NIST CONTAM），門窗用孔口公式，風壓依朝向與巷道遮蔽折減，風扇用線性風扇曲線。</li>
+        <li>房內流場：2D 位勢流，看得出新鮮空氣走捷徑、角落停滯，不含噴流與渦流。</li>
+        <li>濃度：上風差分傳輸加紊流混合；門窗另有雙向交換量（代表溫差對流）。</li>
+        <li>外部污染源：不模擬屋外流場，以「排放量 ÷ 稀釋風量 × 距離衰減」估算各外牆開口外的濃度增量；源在建築另一側時大幅衰減。</li>
+        <li>CO₂ 每人約 18 L/h；瓦斯爐 CO₂ 約 0.14 m³/h；PM2.5 沉降 0.2/h；TVOC 以甲苯當量換算 ppm。</li>
+        <li>參考值依台灣室內空氣品質標準：CO₂ 1000 ppm（8 小時）、PM2.5 35 µg/m³（24 小時）、TVOC 0.56 ppm（1 小時）。空氣齡 60 分約等於每小時換氣 1 次。</li>
+        <li>未考慮溫度、濕度、煙囪效應與垂直分層；看趨勢與相對比較，絕對值需實測校正。</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+
+<div class="share">
+  <span class="lbl">覺得好用？分享給同學</span>
+  <button class="btn" id="copyLink" type="button">複製連結</button>
+  <a id="shLine" href="#" target="_blank" rel="noopener">LINE</a>
+  <a id="shFb" href="#" target="_blank" rel="noopener">Facebook</a>
+</div>
+
+<footer class="sitefoot">
+  <p>製作日期：2026-12-07 · 最後更新：2026-12-12（v1.0）· <a href="../../">更多 3D 教學小工具</a></p>
+  <details>
+    <summary>更新紀錄</summary>
+    <ul>
+      <li>v1.0（2026-12-12）：放上網站。格點畫房間、門窗與開口，新風機、全熱交換器、排風扇、抽油煙機、清淨機，室內外污染源，CO₂ / PM2.5 / TVOC / 空氣齡四種圖層，比較基準，格局存在自己的瀏覽器。第一次打開會載入兩房公寓範例。</li>
+    </ul>
+  </details>
+</footer>
+
+<script>
+{
+  // 分享按鈕（網站版）
+  const shareUrl = /^https?:/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : 'https://anikicustom.github.io/tools/airflow/';
+  document.getElementById('shLine').href = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+  document.getElementById('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+  const say = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); };
+  document.getElementById('copyLink').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('居家空氣流動規劃器 ' + shareUrl); say('連結已複製'); }
+    catch { say(shareUrl); }
+  });
+}
+</script>
+
+<script>
+{
+let GW=40,GH=28,N=GW*GH;
+const DX=0.5,RHO=1.2,KO=0.6*Math.sqrt(2/RHO),EPS=0.01,DIN=0.03,KDEP=0.2/3600;
+const $=s=>document.querySelector(s);
+const SPEC={
+  fresh:{n:'新風機',ic:'新',col:'#1d5fc0',d:{q:150,pmax:150,price:25000,filt:0.9}},
+  erv:{n:'壁掛全熱交換器',ic:'換',col:'#0f8f7e',d:{q:150,price:32000,filt:0.9}},
+  exhaust:{n:'排風扇',ic:'排',col:'#6b54c9',d:{q:100,pmax:60,price:2500}},
+  hood:{n:'抽油煙機',ic:'罩',col:'#7a4a22',d:{q:600,pmax:250,price:12000}},
+  purifier:{n:'空氣清淨機',ic:'淨',col:'#2a8f52',d:{cadr:300,price:9000}},
+  person:{n:'人',ic:'人',col:'#c23b2e',d:{rate:1}},
+  stove:{n:'瓦斯爐',ic:'爐',col:'#d35400',d:{rate:3}},
+  furniture:{n:'新家具／裝潢',ic:'V',col:'#9c6b00',d:{rate:20}},
+  nbhood:{n:'鄰居排油煙口',ic:'油',col:'#8e5a2a',ext:1,d:{pm:3,voc:2,sch:'meal',h0:11,h1:13}},
+  joss:{n:'燒金紙',ic:'金',col:'#b8860b',ext:1,d:{pm:20,voc:5,sch:'custom',h0:9,h1:10}},
+  rest:{n:'餐廳排煙',ic:'餐',col:'#a0442a',ext:1,d:{pm:10,voc:6,sch:'biz',h0:10,h1:21}},
+  traffic:{n:'機車／車輛廢氣',ic:'車',col:'#5a6470',ext:1,d:{pm:1,voc:0.5,sch:'rush',h0:7,h1:9}},
+  xcustom:{n:'自訂外部源',ic:'外',col:'#6d4c8f',ext:1,d:{pm:5,voc:1,sch:'all',h0:0,h1:24}}
+};
+const EXT=['nbhood','joss','rest','traffic','xcustom'];
+const SCH={all:['全天',[[0,24]]],meal:['用餐時段 11–13、17:30–20',[[11,13],[17.5,20]]],biz:['餐廳營業 10:30–14、16:30–21',[[10.5,14],[16.5,21]]],rush:['上下班尖峰 7–9、17–19',[[7,9],[17,19]]],custom:['自訂時段',null]};
+function extOn(it,h){if(!it.on)return false;const sc=SCH[it.sch]||SCH.all;const win=sc[1]||[[it.h0,it.h1]];return win.some(([a,b])=>a<=b?h>=a&&h<b:h>=a||h<b);}
+const DEV=['fresh','erv','exhaust','hood','purifier'],SRCS=['person','stove','furniture'];
+const RT=['客廳','餐廳','廚房','主臥','臥室','浴室','走廊','陽台','書房','其他'];
+const LY={co2:{n:'CO₂',u:'ppm',s:0,k:1,thr:1000,f:v=>v.toFixed(0)},pm:{n:'PM2.5',u:'µg/m³',s:1,k:1,thr:35,f:v=>v.toFixed(1)},tvoc:{n:'TVOC',u:'ppm',s:2,k:1/3.77,thr:0.56,f:v=>v.toFixed(2)},age:{n:'空氣齡',u:'分',s:3,k:1/60,thr:60,f:v=>v<1000?v.toFixed(0):'999+'}};
+const DIRS=[['北',0],['東北',45],['東',90],['東南',135],['南',180],['西南',225],['西',270],['西北',315]];
+const ST=[[0,[47,111,191]],[0.55,[52,163,112]],[0.85,[226,193,60]],[1.15,[234,128,52]],[1.7,[199,48,48]],[3,[110,22,32]]];
+function heat(t,a=1){t=Math.max(0,t);let i=0;while(i<ST.length-2&&t>ST[i+1][0])i++;const[t0,c0]=ST[i],[t1,c1]=ST[i+1];const u=Math.min(1,(t-t0)/(t1-t0));return`rgba(${c0.map((v,k)=>Math.round(v+(c1[k]-v)*u)).join(',')},${a})`;}
+
+let S,last,undo=[],sel=null,tool='select',rtype='臥室',layer='co2',arrows=true,running=true,speed=300,busy=false,baseline=null;
+let owner,faces=[],zones=[],zoneOf=[],active=[],V=0.7,dtMax=1,simT=22*3600,outAir=0;
+let C,dM,SRC,vx,vy,OUTS=[[420,20,0,0],[420,20,0,0],[420,20,0,0],[420,20,0,0]];
+const SIDE={open:{n:'開闊（馬路、空地）',wf:1,co2:0,pmf:1,cPM:0,cV:0},lane:{n:'巷道（設定巷寬與對面樓高）',wf:1,co2:0,pmf:1,cPM:0,cV:0},
+  firelane:{n:'封閉防火巷',wf:0.05,co2:30,pmf:1,cPM:0,cV:0},stair:{n:'樓梯間',wf:0.02,co2:80,pmf:0.8,cPM:0,cV:0},party:{n:'鄰棟共壁',wf:0,seal:true,co2:0,pmf:1,cPM:0,cV:0}};
+const SIDES=[['t','上方'],['b','下方'],['l','左側'],['r','右側']];
+function setGrid(w,h){GW=w;GH=h;N=w*h;owner=new Int16Array(N).fill(-1);C=new Float64Array(N*4);dM=new Float64Array(N*4);SRC=new Float64Array(N*4);vx=new Float64Array(N);vy=new Float64Array(N);if(S)resetC();if(typeof size==='function'&&window.__sized)size();}
+function fix(s){s.gw=s.gw||40;s.gh=s.gh||28;s.north=s.north||0;s.sides=Object.assign({t:'open',b:'open',l:'open',r:'open'},s.sides||{});
+  s.lanes=s.lanes||{};for(const k of'tblr'){s.lanes[k]=Object.assign({w:9,f:4},s.lanes[k]);const t=s.sides[k];if(t==='street'||t==='narrow'){s.sides[k]='lane';s.lanes[k].w=t==='street'?9:3;}if(!SIDE[s.sides[k]])s.sides[k]='open';}return s;}
+function laneR(k){const L=S.lanes[k];return L.f*3/Math.max(0.5,L.w);}
+function sideWf(k){const t=S.sides[k];if(t==='lane')return 1/(1+(laneR(k)/0.8)**2);return(SIDE[t]||SIDE.open).wf;}
+function sideName(k){const t=S.sides[k];if(t==='lane'){const L=S.lanes[k];return`巷道 ${L.w} m／對面 ${L.f} 樓`;}return(SIDE[t]||SIDE.open).n.replace(/（.*）/,'');}
+let extKey='',sideEx=[[0,0],[0,0],[0,0],[0,0]];
+function updOut(){const h=(simT%86400)/3600;
+  const ex=S.items.filter(it=>SPEC[it.t].ext&&it._c>=0);const key=ex.map(it=>extOn(it,h)?1:0).join('');
+  if(key!==extKey){extKey=key;const sum=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+    for(const f of faces){if(f.b>=0||!f.xg)continue;let pm=0,v=0;for(const[it,g]of f.xg)if(extOn(it,h)){pm+=g*it.pm*1000/60;v+=g*it.voc/60;}f.exPM=pm;f.exV=v;const t=sum[f.sd];t[0]+=pm;t[1]+=v;t[2]++;}
+    sideEx=sum.map(t=>t[2]?[t[0]/t[2],t[1]/t[2]]:[0,0]);}
+  OUTS=SIDES.map(([k],i)=>{const e=SIDE[S.sides[k]]||SIDE.open;return[S.outCO2+e.co2,S.outPM*e.pmf,0,0];});}
+
+function sample(){let id=1;
+  const R=(name,type,x,y,w,h)=>({id:id++,name,type,x,y,w,h});
+  const O=(k,o,line,a,b,e={})=>Object.assign({id:id++,k,o,line,a,b,open:k==='window'?0:true,sill:1,hgt:1.2},e);
+  const I=(t,x,y,e={})=>Object.assign({id:id++,t,x,y,on:true},SPEC[t].d,e);
+  const s={H:2.8,wind:2,dir:45,outPM:20,outCO2:420,
+    rooms:[R('陽台','陽台',3,2,10,3),R('客廳','客廳',3,5,10,9),R('餐廳','餐廳',13,5,6,6),R('廚房','廚房',19,5,5,6),R('走廊','走廊',13,11,11,3),R('主臥','主臥',3,14,8,8),R('浴室','浴室',11,14,4,5),R('次臥','臥室',15,14,9,8)],
+    ops:[O('door','h',5,4,11,{open:false}),O('window','h',2,3,13,{open:1,sill:1,hgt:1.8}),O('arch','v',13,6,11),O('arch','v',13,11,14),O('door','v',19,8,10),
+      O('window','h',5,14,18),O('window','h',5,20,23,{open:0.2}),O('door','h',14,9,11,{open:false}),O('door','h',14,13,15,{open:false}),O('door','h',14,16,18,{open:false}),
+      O('door','v',24,11,13,{open:false}),O('window','h',22,4,8),O('window','h',22,17,21),O('window','h',19,12,14,{sill:1.6,hgt:0.6})],
+    items:[I('person',5,20,{rate:2}),I('person',18,20),I('furniture',22,20),I('stove',23,7,{on:false}),I('hood',23,6,{on:false}),I('exhaust',14,15,{on:false})]};
+  s.nid=id;return fix(s);}
+
+const strip=o=>JSON.stringify(o,(k,v)=>k[0]==='_'?undefined:v);
+function save(){try{localStorage.setItem('iaq-plan-v1',strip(S))}catch(e){}}
+let firstVisit=false;
+function load(){try{const t=localStorage.getItem('iaq-plan-v1');if(t)return fix(JSON.parse(t))}catch(e){}firstVisit=true;return sample();}
+
+function resetC(){for(let c=0;c<N;c++){C[c*4]=600;C[c*4+1]=S.outPM*0.8;C[c*4+2]=0.2;C[c*4+3]=1800;}}
+
+function build(){
+  owner.fill(-1);
+  S.rooms.forEach((r,k)=>{for(let j=Math.max(0,r.y);j<Math.min(GH,r.y+r.h);j++)for(let i=Math.max(0,r.x);i<Math.min(GW,r.x+r.w);i++)owner[j*GW+i]=k;});
+  const H=S.H,Af=DX*H;V=DX*DX*H;
+  zones=[];zoneOf=new Array(S.rooms.length).fill(-1);active=[];
+  for(let c=0;c<N;c++)if(owner[c]>=0){active.push(c);const k=owner[c];if(zoneOf[k]<0){zoneOf[k]=zones.length;zones.push(k);}}
+  const om=new Map();for(const o of S.ops)for(let k=o.a;k<o.b;k++)om.set(o.o+o.line+'_'+k,o);
+  const q=0.5*RHO*S.wind*S.wind,th=(S.dir-S.north)*Math.PI/180,sx=Math.sin(th),sy=-Math.cos(th);
+  faces=[];
+  for(const c of active){const i=c%GW,j=(c/GW)|0,rc=owner[c];
+    for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1]]){
+      const ni=i+dx,nj=j+dy,ins=ni>=0&&nj>=0&&ni<GW&&nj<GH,nc=ins?nj*GW+ni:-1,rn=ins?owner[nc]:-1;
+      if(rn>=0&&(dx<0||dy<0))continue;
+      const o=dx?'v':'h',line=dx?(dx>0?i+1:i):(dy>0?j+1:j),k=dx?j:i;
+      const f={a:c,b:rn>=0?nc:-1,nx:dx,ny:dy,lin:false,A:0,E:0,po:0,F:0,op:null,sd:dx?(dx>0?3:2):(dy>0?1:0)};
+      if(rn===rc){f.lin=true;f.E=DIN*H;}
+      else{const op=om.get(o+line+'_'+k);let Ao=0,lk;
+        if(op&&op.k==='door'){Ao=op.open?DX*Math.min(2.1,H):0;lk=DX*0.01;f.E=0.03*Ao;f.op=op;}
+        else if(op&&op.k==='arch'){Ao=DX*Math.min(2.4,H);lk=0;f.E=0.03*Ao;f.op=op;}
+        else if(op&&op.k==='window'){const h=Math.max(0,Math.min(op.hgt,H-op.sill));Ao=DX*h*op.open;lk=DX*0.002;f.E=0.02*Ao;f.op=op;}
+        else lk=rn>=0?Af*0.00003:Af*0.00015;
+        f.A=Ao+lk;
+        if(rn<0){const e=SIDE[S.sides[SIDES[f.sd][0]]]||SIDE.open;if(e.seal){f.A=Af*0.00002;f.E=0;}const cs=dx*sx+dy*sy;const cp=cs>=0?0.6*cs-0.5*(1-cs):-0.5-0.2*cs;f.po=cp*q*sideWf(SIDES[f.sd][0]);}}
+      faces.push(f);}}
+  for(const it of S.items){const ib=it.x>=0&&it.y>=0&&it.x<GW&&it.y<GH,ext=!!SPEC[it.t].ext;if(ext){it._c=ib&&owner[it.y*GW+it.x]<0?it.y*GW+it.x:-1;it._z=-1;it._w=null;continue;}const ok=ib&&owner[it.y*GW+it.x]>=0;it._c=ok?it.y*GW+it.x:-1;it._z=ok?zoneOf[owner[it._c]]:-1;it._qa=0;it._w=null;
+    if(ok&&(it.t==='purifier'||it.t==='erv')){const r=it.t==='purifier'?6:1.5,rk=owner[it._c],ws=[];let sum=0;
+      for(let j=it.y-6;j<=it.y+6;j++)for(let i=it.x-6;i<=it.x+6;i++){if(i<0||j<0||i>=GW||j>=GH)continue;const c=j*GW+i;if(owner[c]!==rk)continue;const d2=(i-it.x)**2+(j-it.y)**2;if(d2>r*r)continue;const w=it.t==='purifier'?1/(1+d2*0.15):1;ws.push(c,w);sum+=w;}
+      for(let m=1;m<ws.length;m+=2)ws[m]/=sum;it._w=ws;}}
+  extKey='';const exts=S.items.filter(it=>SPEC[it.t].ext&&it._c>=0);
+  let i0=1e9,i1=-1,j0=1e9,j1=-1;for(const c of active){const i=c%GW,j=(c/GW)|0;i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j);}
+  for(const it of exts){it._sd=it.y<j0?0:it.y>j1?1:it.x<i0?2:it.x>i1?3:-1;const U=0.05+S.wind*sideWf(SIDES[it._sd<0?0:it._sd][0]);it._qd=U*6;}
+  for(const f of faces){if(f.b>=0)continue;f.xg=[];f.exPM=0;f.exV=0;const i=f.a%GW,j=(f.a/GW)|0,fx=(i+.5+.5*f.nx)*DX,fy=(j+.5+.5*f.ny)*DX;
+    for(const it of exts){const d=Math.hypot((it.x+.5)*DX-fx,(it.y+.5)*DX-fy),same=it._sd<0||it._sd===f.sd,g=(same?1:0.08)/(1+(d/2.5)**2)/it._qd;if(g>1e-4)f.xg.push([it,g]);}}
+}
+
+function orf(A,dp){const k=KO*A,a=Math.abs(dp)+EPS,s=Math.sqrt(a);return[k*dp/s,k*(0.5*Math.abs(dp)+EPS)/(a*s)];}
+function fanQ(it,P){const Q0=it.q/3600,pm=Math.max(5,it.pmax||100);
+  if(it.t==='fresh'){const r=Q0*(1-P/pm);return r<0?[0,0]:r>1.3*Q0?[1.3*Q0,0]:[r,-Q0/pm];}
+  const r=Q0*(1+P/pm);return r<0?[0,0]:r>1.3*Q0?[1.3*Q0,0]:[r,Q0/pm];}
+function gauss(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];const d=A[i][i]||1e-12;
+  for(let r=i+1;r<n;r++){const f=A[r][i]/d;if(!f)continue;for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i];}}
+  const x=new Float64Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/(A[i][i]||1e-12);}return x;}
+function dot(a,b){let s=0;for(const c of active)s+=a[c]*b[c];return s;}
+
+function solveFlow(){
+  const nz=zones.length;vx.fill(0);vy.fill(0);outAir=0;if(!nz)return;
+  const nl=faces.filter(f=>!f.lin),lf=faces.filter(f=>f.lin);
+  const fans=S.items.filter(it=>it.on&&it._c>=0&&(it.t==='fresh'||it.t==='exhaust'||it.t==='hood'));
+  const P=new Float64Array(nz);
+  for(let iter=0;iter<120;iter++){
+    const R=new Float64Array(nz),J=Array.from({length:nz},()=>new Float64Array(nz));
+    for(const f of nl){const za=zoneOf[owner[f.a]];
+      if(f.b>=0){const zb=zoneOf[owner[f.b]];const[q,d]=orf(f.A,P[za]-P[zb]);R[za]-=q;R[zb]+=q;J[za][za]-=d;J[za][zb]+=d;J[zb][zb]-=d;J[zb][za]+=d;}
+      else{const[q,d]=orf(f.A,P[za]-f.po);R[za]-=q;J[za][za]-=d;}}
+    for(const fn of fans){const[q,d]=fanQ(fn,P[fn._z]);if(fn.t==='fresh'){R[fn._z]+=q;J[fn._z][fn._z]+=d;}else{R[fn._z]-=q;J[fn._z][fn._z]-=d;}}
+    let mx=0;for(let z=0;z<nz;z++)mx=Math.max(mx,Math.abs(R[z]));if(mx<1e-10)break;
+    for(let z=0;z<nz;z++)J[z][z]-=1e-10;
+    const dP=gauss(J,Array.from(R,v=>-v));let sc=1;for(const v of dP)if(Math.abs(v)*sc>30)sc=30/Math.abs(v);
+    for(let z=0;z<nz;z++)P[z]+=dP[z]*sc;}
+  const s=new Float64Array(N);
+  const bal=c=>S.rooms[owner[c]].type==='陽台';
+  for(const f of nl){const za=zoneOf[owner[f.a]];f.F=f.b>=0?orf(f.A,P[za]-P[zoneOf[owner[f.b]]])[0]:orf(f.A,P[za]-f.po)[0];s[f.a]-=f.F;if(f.b>=0)s[f.b]+=f.F;
+    if(f.b<0){if(!bal(f.a))outAir+=Math.max(0,-f.F)+f.E;}else if(bal(f.a)!==bal(f.b))outAir+=(bal(f.a)?Math.max(0,f.F):Math.max(0,-f.F))+f.E;}
+  for(const fn of fans){fn._qa=fanQ(fn,P[fn._z])[0];s[fn._c]+=fn.t==='fresh'?fn._qa:-fn._qa;if(fn.t==='fresh')outAir+=fn._qa;}
+  for(const it of S.items)if(it.t==='erv'&&it.on&&it._c>=0){it._qa=it.q/3600;outAir+=it._qa;}
+  const sum=new Float64Array(nz),cnt=new Float64Array(nz);for(const c of active){const z=zoneOf[owner[c]];sum[z]+=s[c];cnt[z]++;}
+  for(const c of active){const z=zoneOf[owner[c]];s[c]-=sum[z]/cnt[z];}
+  const x=new Float64Array(N),r=s.slice(),p=r.slice(),Ap=new Float64Array(N);let rr=dot(r,r);const tol=Math.max(1e-30,rr*1e-20);
+  for(let k=0;k<4000&&rr>tol;k++){Ap.fill(0);for(const f of lf){const d=p[f.a]-p[f.b];Ap[f.a]+=d;Ap[f.b]-=d;}
+    const pAp=dot(p,Ap);if(pAp<=0)break;const al=rr/pAp;for(const c of active){x[c]+=al*p[c];r[c]-=al*Ap[c];}
+    const rn=dot(r,r),be=rn/rr;rr=rn;for(const c of active)p[c]=r[c]+be*p[c];}
+  for(const f of lf)f.F=x[f.a]-x[f.b];
+  const Af=DX*S.H;
+  for(const f of faces){const u=0.5*f.F/Af;vx[f.a]+=u*f.nx;vy[f.a]+=u*f.ny;if(f.b>=0){vx[f.b]+=u*f.nx;vy[f.b]+=u*f.ny;}}
+}
+
+function prep(){
+  SRC.fill(0);updOut();
+  for(const it of S.items){if(it._c<0||!it.on)continue;const c4=it._c*4;
+    if(it.t==='person')SRC[c4]+=5*it.rate;
+    else if(it.t==='furniture')SRC[c4+2]+=it.rate/3600;
+    else if(it.t==='stove'){let cap=0;for(const h of S.items)if(h.t==='hood'&&h.on&&h._c>=0&&h._z===it._z&&Math.hypot(h.x-it.x,h.y-it.y)<=1.5)cap=Math.max(cap,Math.min(0.85,0.85*h._qa*3600/400));
+      it._cap=cap;SRC[c4]+=40*(1-cap);SRC[c4+1]+=it.rate*1000/60*(1-cap);}}
+  const rate=new Float64Array(N);
+  for(const f of faces){if(f.F>0)rate[f.a]+=f.F;else if(f.b>=0)rate[f.b]-=f.F;rate[f.a]+=f.E;if(f.b>=0)rate[f.b]+=f.E;}
+  for(const it of S.items){if(!it.on||it._c<0)continue;if(it.t==='exhaust'||it.t==='hood')rate[it._c]+=it._qa;
+    if(it._w){const Q=it.t==='erv'?it.q/3600:it.cadr/3600;for(let m=0;m<it._w.length;m+=2)rate[it._w[m]]+=Q*it._w[m+1];}}
+  let mx=1e-9;for(const c of active)mx=Math.max(mx,rate[c]);dtMax=Math.min(20,0.9*V/mx);
+}
+const sup=(s,it)=>{const k=Math.max(0,'tblr'.indexOf(it.side||'t')),o=OUTS[k];return s===1?(o[1]+sideEx[k][0])*(1-it.filt):s===2?sideEx[k][1]:s===3?0:o[s];};
+
+function step(dt){
+  updOut();dM.fill(0);
+  for(const f of faces){const a4=f.a*4,F=f.F,E=f.E;
+    if(f.b>=0){const b4=f.b*4;for(let s=0;s<4;s++){const ca=C[a4+s],cb=C[b4+s],m=(F>0?F*ca:F*cb)+E*(ca-cb);dM[a4+s]-=m;dM[b4+s]+=m;}}
+    else{const O=OUTS[f.sd],xp=f.exPM||0,xv=f.exV||0;for(let s=0;s<4;s++){const ca=C[a4+s],cb=s===1?O[1]+xp:s===2?xv:O[s];dM[a4+s]-=(F>0?F*ca:F*cb)+E*(ca-cb);}}}
+  for(const it of S.items){if(!it.on||it._c<0)continue;const c4=it._c*4;
+    if(it.t==='fresh')for(let s=0;s<4;s++)dM[c4+s]+=it._qa*sup(s,it);
+    else if(it.t==='exhaust'||it.t==='hood')for(let s=0;s<4;s++)dM[c4+s]-=it._qa*C[c4+s];
+    else if(it.t==='erv'){const Q=it.q/3600;for(let m=0;m<it._w.length;m+=2){const k4=it._w[m]*4,w=it._w[m+1]*Q;for(let s=0;s<4;s++)dM[k4+s]+=w*(sup(s,it)-C[k4+s]);}}
+    else if(it.t==='purifier'){const Q=it.cadr/3600;for(let m=0;m<it._w.length;m+=2){const k4=it._w[m]*4,w=it._w[m+1]*Q;dM[k4+1]-=w*C[k4+1];dM[k4+2]-=0.15*w*C[k4+2];}}}
+  const kd=KDEP*V,f=dt/V;
+  for(const c of active){const c4=c*4;dM[c4+3]+=V;dM[c4+1]-=kd*C[c4+1];for(let s=0;s<4;s++){C[c4+s]+=(dM[c4+s]+SRC[c4+s])*f;if(C[c4+s]<0)C[c4+s]=0;}}
+  simT+=dt;
+}
+
+function rebuild(){if(S.gw!==GW||S.gh!==GH)setGrid(S.gw,S.gh);build();solveFlow();prep();}
+function commit(){undo.push(last);if(undo.length>60)undo.shift();last=strip(S);save();rebuild();renderProps();renderResults();}
+
+/* ---------- canvas ---------- */
+const cv=$('#cv'),g=cv.getContext('2d'),stage=$('#stage');let CS=20,dpr=1,col={};
+function size(){const w=stage.clientWidth||600;CS=Math.max(10,Math.floor(Math.min(w/GW,(innerHeight*0.6)/GH)));dpr=devicePixelRatio||1;
+  cv.width=GW*CS*dpr;cv.height=GH*CS*dpr;cv.style.width=GW*CS+'px';cv.style.height=GH*CS+'px';}
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function readCol(){for(const k of['paper','ink','mute','line','blue','acc','wall','arrow','soft']){probe.style.color=`var(--${k})`;col[k]=getComputedStyle(probe).color;}
+  const m=col.arrow.match(/[\d.]+/g);col.arr=m?m.slice(0,3).join(','):'15,25,35';col.lineF=col.line.replace('rgb(','rgba(').replace(')',',.5)');}
+function seg(f){const i=f.a%GW,j=(f.a/GW)|0,c=CS;
+  if(f.nx===1)return[(i+1)*c,j*c,(i+1)*c,(j+1)*c];if(f.nx===-1)return[i*c,j*c,i*c,(j+1)*c];
+  if(f.ny===1)return[i*c,(j+1)*c,(i+1)*c,(j+1)*c];return[i*c,j*c,(i+1)*c,j*c];}
+function ln(x0,y0,x1,y1){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}
+let drag=null,hover=null;
+function draw(){
+  readCol();const c=CS,L=LY[layer];g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle=col.soft;g.fillRect(0,0,GW*c,GH*c);
+  g.lineWidth=1;for(let i=0;i<=GW;i++){g.strokeStyle=i%2?col.lineF:col.line;ln(i*c+.5,0,i*c+.5,GH*c);}
+  for(let j=0;j<=GH;j++){g.strokeStyle=j%2?col.lineF:col.line;ln(0,j*c+.5,GW*c,j*c+.5);}
+  g.fillStyle=col.paper;for(const k of active){g.fillRect((k%GW)*c,((k/GW)|0)*c,c,c);}
+  for(const k of active){g.fillStyle=heat(C[k*4+L.s]*L.k/L.thr,0.78);g.fillRect((k%GW)*c,((k/GW)|0)*c,c+.5,c+.5);}
+  if(arrows){g.lineCap='round';for(const k of active){const sp=Math.hypot(vx[k],vy[k]);if(sp<0.002)continue;const t=Math.min(1,Math.sqrt(sp/0.25)),Ln=c*(0.2+0.6*t),ux=vx[k]/sp,uy=vy[k]/sp,cx=((k%GW)+.5)*c,cy=(((k/GW)|0)+.5)*c;
+    const x1=cx+ux*Ln/2,y1=cy+uy*Ln/2,h=c*0.2;g.strokeStyle=`rgba(${col.arr},${0.3+0.6*t})`;g.lineWidth=1+1.2*t;ln(cx-ux*Ln/2,cy-uy*Ln/2,x1,y1);
+    for(const sg of[0.5,-0.5]){const cs=Math.cos(sg),sn=Math.sin(sg);ln(x1,y1,x1-h*(ux*cs-uy*sn),y1-h*(uy*cs+ux*sn));}}}
+  g.lineCap='square';
+  for(const f of faces){if(f.lin)continue;const[x0,y0,x1,y1]=seg(f),o=f.op,isSel=o&&sel&&sel.id===o.id;
+    if(!o){g.strokeStyle=col.wall;g.lineWidth=4;ln(x0,y0,x1,y1);continue;}
+    if(isSel){g.strokeStyle=col.acc;g.lineWidth=9;ln(x0,y0,x1,y1);}
+    if(o.k==='door'){if(o.open){g.strokeStyle='#b5773f';g.lineWidth=1.5;g.setLineDash([3,3]);ln(x0,y0,x1,y1);g.setLineDash([]);}else{g.strokeStyle='#9a5b2a';g.lineWidth=4;ln(x0,y0,x1,y1);}}
+    else if(o.k==='arch'){g.strokeStyle=col.mute;g.lineWidth=1;g.setLineDash([1,4]);ln(x0,y0,x1,y1);g.setLineDash([]);}
+    else{g.strokeStyle=o.open>0?'rgba(98,160,242,.55)':col.blue;g.lineWidth=6;ln(x0,y0,x1,y1);g.strokeStyle=col.paper;g.lineWidth=1.5;ln(x0,y0,x1,y1);}}
+  g.textAlign='center';g.textBaseline='middle';
+  zones.forEach((k,z)=>{const r=S.rooms[k];let n=0,sx=0,sy=0,v=0;for(const q of active)if(owner[q]===k){n++;sx+=q%GW;sy+=(q/GW)|0;v+=C[q*4+L.s];}
+    if(!n)return;const cx=(sx/n+.5)*c,cy=(sy/n+.5)*c;const isSel=sel&&sel.id===r.id;
+    g.font=`700 ${Math.max(12,c*0.62)}px "Noto Sans TC",sans-serif`;g.lineWidth=4;g.strokeStyle=col.paper;g.fillStyle=isSel?col.acc:col.ink;g.strokeText(r.name,cx,cy-c*0.4);g.fillText(r.name,cx,cy-c*0.4);
+    g.font=`500 ${Math.max(11,c*0.52)}px "Noto Sans TC",sans-serif`;const t=`${L.f(v/n*L.k)} ${L.u}`;g.strokeText(t,cx,cy+c*0.35);g.fillText(t,cx,cy+c*0.35);});
+  {const h=(simT%86400)/3600;for(const it of S.items){if(!SPEC[it.t].ext||it._c<0||!extOn(it,h))continue;const cx=(it.x+.5)*c,cy=(it.y+.5)*c,r=c*6,gr=g.createRadialGradient(cx,cy,0,cx,cy,r);
+    gr.addColorStop(0,'rgba(150,90,40,.45)');gr.addColorStop(1,'rgba(150,90,40,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();}}
+  const cnt={};
+  for(const it of S.items){const key=it.x+','+it.y,o=cnt[key]=(cnt[key]||0)+1,sp=SPEC[it.t],cx=(it.x+.5)*c+(o-1)*c*0.3,cy=(it.y+.5)*c-(o-1)*c*0.3,r=c*0.44;
+    g.beginPath();if(sp.ext)g.rect(cx-r,cy-r,2*r,2*r);else g.arc(cx,cy,r,0,7);g.fillStyle=it.on?sp.col:'#8c969f';g.fill();g.lineWidth=sel&&sel.id===it.id?3:1.5;g.strokeStyle=sel&&sel.id===it.id?col.acc:col.paper;g.stroke();
+    g.fillStyle='#fff';g.font=`700 ${Math.max(10,c*0.46)}px "Noto Sans TC",sans-serif`;g.fillText(it.t==='person'&&it.rate>1?it.rate:sp.ic,cx,cy+1);}
+  {const R0=24,cx=R0+34,cy=R0+30;g.save();g.translate(cx,cy);g.beginPath();g.arc(0,0,R0,0,7);g.fillStyle=col.paper;g.fill();g.strokeStyle=col.line;g.lineWidth=1.5;g.stroke();
+    g.save();g.rotate(S.north*-Math.PI/180);g.beginPath();g.moveTo(0,-R0+4);g.lineTo(6,0);g.lineTo(-6,0);g.closePath();g.fillStyle='#c8312f';g.fill();g.beginPath();g.moveTo(0,R0-4);g.lineTo(6,0);g.lineTo(-6,0);g.closePath();g.fillStyle=col.mute;g.fill();
+    g.fillStyle=col.ink;g.font='700 12px "Noto Sans TC",sans-serif';g.fillText('北',0,-R0-9);g.restore();
+    if(S.wind>0){const a=(S.dir-S.north)*Math.PI/180,sx=Math.sin(a),sy=-Math.cos(a),x0=sx*(R0+14),y0=sy*(R0+14),x1=sx*(R0-14),y1=sy*(R0-14);
+      g.strokeStyle=col.blue;g.lineWidth=2.5;ln(x0,y0,x1,y1);const ux=-sx,uy=-sy;for(const k of[0.5,-0.5]){const cs=Math.cos(k),sn=Math.sin(k);ln(x1,y1,x1-7*(ux*cs-uy*sn),y1-7*(uy*cs+ux*sn));}}
+    g.restore();
+    g.font='500 12px "Noto Sans TC",sans-serif';g.fillStyle=col.mute;const nm=sideName;
+    g.fillText('上方：'+nm('t'),GW*c/2,10);g.fillText('下方：'+nm('b'),GW*c/2,GH*c-10);
+    g.save();g.translate(10,GH*c/2);g.rotate(-Math.PI/2);g.fillText('左側：'+nm('l'),0,0);g.restore();g.save();g.translate(GW*c-10,GH*c/2);g.rotate(Math.PI/2);g.fillText('右側：'+nm('r'),0,0);g.restore();}
+  if(drag&&drag.kind==='room'){const x=Math.min(drag.i0,drag.i1),y=Math.min(drag.j0,drag.j1),w=Math.abs(drag.i1-drag.i0)+1,h=Math.abs(drag.j1-drag.j0)+1;
+    g.setLineDash([6,4]);g.strokeStyle=col.acc;g.lineWidth=2;g.strokeRect(x*c,y*c,w*c,h*c);g.setLineDash([]);g.fillStyle=col.acc;g.font='700 14px "Noto Sans TC",sans-serif';g.fillText(`${(w*DX).toFixed(1)} × ${(h*DX).toFixed(1)} m`,(x+w/2)*c,(y+h/2)*c);}
+  if(drag&&drag.kind==='op'){const a=Math.min(drag.k0,drag.k1),b=Math.max(drag.k0,drag.k1)+1;g.strokeStyle=col.acc;g.lineWidth=6;
+    if(drag.o==='v')ln(drag.line*c,a*c,drag.line*c,b*c);else ln(a*c,drag.line*c,b*c,drag.line*c);}
+}
+
+/* ---------- interaction ---------- */
+function gp(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/CS,(e.clientY-r.top)/CS];}
+function hitItem(x,y){let b=null,bd=0.65;for(const it of S.items){const d=Math.hypot(it.x+.5-x,it.y+.5-y);if(d<bd){bd=d;b=it;}}return b;}
+function hitOp(x,y){for(const o of S.ops){if(o.o==='v'?Math.abs(x-o.line)<0.35&&y>=o.a-.1&&y<=o.b+.1:Math.abs(y-o.line)<0.35&&x>=o.a-.1&&x<=o.b+.1)return o;}return null;}
+function hitRoom(x,y){const i=x|0,j=y|0;if(i<0||j<0||i>=GW||j>=GH)return null;const k=owner[j*GW+i];return k>=0?S.rooms[k]:null;}
+function getSel(){if(!sel)return null;return S.rooms.find(o=>o.id===sel.id)||S.ops.find(o=>o.id===sel.id)||S.items.find(o=>o.id===sel.id)||null;}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('show'),2600);}
+
+cv.addEventListener('pointerdown',e=>{const[x,y]=gp(e),i=Math.floor(x),j=Math.floor(y);cv.setPointerCapture(e.pointerId);
+  if(tool==='select'){const it=hitItem(x,y),op=it?null:hitOp(x,y),rm=it||op?null:hitRoom(x,y),o=it||op||rm;sel=o?{id:o.id}:null;if(it)drag={kind:'move',it,moved:false};renderProps();if(o)showTab('props');}
+  else if(tool==='room')drag={kind:'room',i0:i,j0:j,i1:i,j1:j};
+  else if(tool==='door'||tool==='window'||tool==='arch'){const lx=Math.round(x),ly=Math.round(y);
+    drag=Math.abs(x-lx)<Math.abs(y-ly)?{kind:'op',o:'v',line:lx,k0:j,k1:j}:{kind:'op',o:'h',line:ly,k0:i,k1:i};}
+  else if(tool==='erase'){const o=hitItem(x,y)||hitOp(x,y)||hitRoom(x,y);if(o){del(o);}}
+  else if(SPEC[tool]){const ex=!!SPEC[tool].ext,ib=i>=0&&j>=0&&i<GW&&j<GH;if(!ib||(ex?owner[j*GW+i]>=0:owner[j*GW+i]<0)){toast(ex?'外部污染源要放在房子外面':'設備和污染源要放在房間裡');return;}
+    const it=Object.assign({id:S.nid++,t:tool,x:i,y:j,on:true},SPEC[tool].d);S.items.push(it);sel={id:it.id};commit();showTab('props');}});
+cv.addEventListener('pointermove',e=>{const[x,y]=gp(e),i=Math.floor(x),j=Math.floor(y);hover=[i,j];status(i,j);if(!drag)return;
+  if(drag.kind==='room'){drag.i1=Math.max(0,Math.min(GW-1,i));drag.j1=Math.max(0,Math.min(GH-1,j));}
+  else if(drag.kind==='op'){drag.k1=drag.o==='v'?Math.max(0,Math.min(GH-1,j)):Math.max(0,Math.min(GW-1,i));}
+  else if(drag.kind==='move'&&(i!==drag.it.x||j!==drag.it.y)&&i>=0&&j>=0&&i<GW&&j<GH&&(SPEC[drag.it.t].ext?owner[j*GW+i]<0:owner[j*GW+i]>=0)){if(!drag.moved){undo.push(last);drag.moved=true;}drag.it.x=i;drag.it.y=j;rebuild();}});
+cv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
+  if(d.kind==='room'){const x=Math.min(d.i0,d.i1),y=Math.min(d.j0,d.j1),w=Math.abs(d.i1-d.i0)+1,h=Math.abs(d.j1-d.j0)+1;
+    if(w*h<2){toast('拖曳出房間範圍');return;}const n=S.rooms.filter(r=>r.type===rtype).length;
+    const r={id:S.nid++,name:n?rtype+(n+1):rtype,type:rtype,x,y,w,h};S.rooms.push(r);sel={id:r.id};commit();showTab('props');}
+  else if(d.kind==='op'){const a=Math.min(d.k0,d.k1),b=Math.max(d.k0,d.k1)+1;let ok=0;
+    for(let k=a;k<b;k++){const[c1,c2]=d.o==='v'?[[d.line-1,k],[d.line,k]]:[[k,d.line-1],[k,d.line]];const o1=own(c1),o2=own(c2);if(o1!==o2&&(o1>=0||o2>=0))ok++;}
+    if(!ok){toast('門窗要沿著房間邊線（牆）拖曳');return;}
+    S.ops=S.ops.filter(o=>!(o.o===d.o&&o.line===d.line&&o.a<b&&o.b>a));
+    const op={id:S.nid++,k:tool,o:d.o,line:d.line,a,b,open:tool==='window'?0.5:true,sill:1,hgt:1.2};S.ops.push(op);sel={id:op.id};commit();showTab('props');}
+  else if(d.kind==='move'&&d.moved){last=strip(S);save();renderProps();renderResults();}});
+cv.addEventListener('pointerleave',()=>{hover=null;});
+function own([i,j]){return i<0||j<0||i>=GW||j>=GH?-1:owner[j*GW+i];}
+function del(o){S.rooms=S.rooms.filter(x=>x!==o);S.ops=S.ops.filter(x=>x!==o);S.items=S.items.filter(x=>x!==o);if(sel&&sel.id===o.id)sel=null;commit();}
+function status(i,j){const el=$('#status');if(i<0||j<0||i>=GW||j>=GH||owner[j*GW+i]<0){el.textContent=`(${(i*DX).toFixed(1)}, ${(j*DX).toFixed(1)}) m　室外`;return;}
+  const c=j*GW+i,v=k=>C[c*4+LY[k].s]*LY[k].k;
+  el.textContent=`${S.rooms[owner[c]].name}　CO₂ ${LY.co2.f(v('co2'))} ppm　PM2.5 ${LY.pm.f(v('pm'))}　TVOC ${LY.tvoc.f(v('tvoc'))} ppm　空氣齡 ${LY.age.f(v('age'))} 分　風速 ${(Math.hypot(vx[c],vy[c])*100).toFixed(1)} cm/s`;}
+
+/* ---------- panels ---------- */
+const fld=(lab,html)=>`<div class="fld"><label>${lab}</label>${html}</div>`;
+const num=(f,v,sc=1,st=1,mn=0)=>`<input type="number" data-f="${f}" data-sc="${sc}" step="${st}" min="${mn}" value="${+(v/sc).toFixed(2)}">`;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function renderProps(){const o=getSel(),el=$('#props');let h;
+  if(!o){h=`<h2>屬性</h2><p class="note">點選房間、門窗或設備即可編輯。左側選工具後在平面圖上拖曳或點擊；Delete 鍵刪除、Ctrl+Z 復原。</p>`;}
+  else if(o.t){const sp=SPEC[o.t];h=`<h2>${sp.n}</h2>`+fld('啟用',`<input type="checkbox" data-f="on" ${o.on?'checked':''}>`);
+    if(o.q!=null)h+=fld('額定風量 CMH',num('q',o.q,1,10,0));
+    if(o.pmax!=null)h+=fld('最大靜壓 Pa',num('pmax',o.pmax,1,10,5));
+    if(o.filt!=null)h+=fld('PM2.5 濾效 %',num('filt',o.filt,0.01,5,0))+fld('進氣口朝向',`<select data-f="side">${SIDES.map(([k,n])=>`<option value="${k}" ${(o.side||'t')===k?'selected':''}>${n}（${sideName(k)}）</option>`).join('')}</select>`);
+    if(o.cadr!=null)h+=fld('CADR CMH',num('cadr',o.cadr,1,10,0));
+    if(o.t==='person')h+=fld('人數',num('rate',o.rate,1,1,1));
+    if(o.t==='stove')h+=fld('PM2.5 mg/分',num('rate',o.rate,1,0.5,0));
+    if(o.t==='furniture')h+=fld('TVOC mg/時',num('rate',o.rate,1,1,0));
+    if(o.price!=null)h+=fld('預估價格 NT$',num('price',o.price,1,500,0));
+    if(o.t==='fresh'||o.t==='exhaust'||o.t==='hood')h+=`<p class="note">實際風量約 <b>${(o._qa*3600).toFixed(0)} CMH</b>（額定 ${o.q}）。門窗關太緊時，室內壓力會讓風量下降。</p>`;
+    if(o.t==='stove')h+=`<p class="note">勾選「啟用」等於開火。抽油煙機捕集率約 <b>${((o._cap||0)*100).toFixed(0)}%</b>（要放在爐子旁 1 格內）。</p>`;
+    if(sp.ext){h+=fld('PM2.5 mg/分',num('pm',o.pm,1,0.5,0))+fld('TVOC mg/分',num('voc',o.voc,1,0.5,0))+fld('排放時段',`<select data-f="sch">${Object.entries(SCH).map(([k,v])=>`<option value="${k}" ${o.sch===k?'selected':''}>${v[0]}</option>`).join('')}</select>`);
+      if(o.sch==='custom')h+=fld('開始（時）',num('h0',o.h0,1,0.5,0))+fld('結束（時）',num('h1',o.h1,1,0.5,0));
+      const on=o._c>=0&&extOn(o,(simT%86400)/3600);h+=`<p class="note">${o._c<0?'<b>目前放在屋內，不會作用，請移到屋外。</b>':on?'<b>現在正在排放。</b>':'目前不在排放時段。'}距離越近、所在那一側越不通風（防火巷、窄巷），飄進窗戶的濃度越高；在房子另一側的源影響很小。</p>`;}
+    if(o.t==='erv')h+=`<p class="note">送排風等量、不改變室內壓力；新鮮空氣主要在機器附近交換。</p>`;
+    if(o.t==='purifier')h+=`<p class="note">只過濾、不換氣：降 PM2.5 有效，對 CO₂ 沒有幫助。</p>`;}
+  else if(o.k){const len=((o.b-o.a)*DX).toFixed(1);h=`<h2>${{door:'門',window:'窗',arch:'開口'}[o.k]}（寬 ${len} m）</h2>`;
+    if(o.k==='door')h+=fld('開著',`<input type="checkbox" data-f="open" ${o.open?'checked':''}>`)+`<p class="note">關門時只剩門縫約 1 cm 透氣。</p>`;
+    if(o.k==='window')h+=fld('開啟比例 %',num('open',o.open,0.01,10,0))+fld('窗台高 m',num('sill',o.sill,1,0.1,0))+fld('窗高 m',num('hgt',o.hgt,1,0.1,0.1))+`<p class="note">有效開口 = 寬 × 窗高 × 開啟比例；橫拉窗全開約 50%。</p>`;
+    if(o.k==='arch')h+=`<p class="note">無門的通道，高 2.4 m。</p>`;}
+  else{let n=0,v=[0,0,0,0];for(const c of active)if(S.rooms[owner[c]]===o){n++;for(let s=0;s<4;s++)v[s]+=C[c*4+s];}
+    h=`<h2>${esc(o.name)}</h2>`+fld('名稱',`<input type="text" data-f="name" value="${esc(o.name)}">`)+fld('類型',`<select data-f="type">${RT.map(t=>`<option ${t===o.type?'selected':''}>${t}</option>`).join('')}</select>`)
+      +fld('X 起點 m',num('x',o.x,DX,0.5))+fld('Y 起點 m',num('y',o.y,DX,0.5))+fld('寬 m',num('w',o.w,DX,0.5,0.5))+fld('深 m',num('h',o.h,DX,0.5,0.5))
+      +`<p class="note">面積 ${(n*DX*DX).toFixed(1)} m²（約 ${(n*DX*DX/3.3058).toFixed(1)} 坪），體積 ${(n*V).toFixed(1)} m³。房間重疊時，後畫的蓋過先畫的。</p>`;}
+  if(o)h+=`<div class="row" style="margin-top:8px"><button class="btn" id="delSel">刪除</button></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('[data-f]').forEach(inp=>inp.addEventListener('change',()=>{const t=getSel();if(!t)return;const f=inp.dataset.f;let v;
+    if(inp.type==='checkbox')v=inp.checked;else if(inp.type==='number'){v=parseFloat(inp.value);if(isNaN(v))return;v*=parseFloat(inp.dataset.sc);if(['x','y','w','h'].includes(f))v=Math.round(v);if((f==='w'||f==='h')&&v<1)v=1;if(f==='filt'||f==='open')v=Math.min(1,Math.max(0,v));}
+    else v=inp.value;t[f]=v;commit();}));
+  const d=$('#delSel');if(d)d.onclick=()=>{const t=getSel();if(t)del(t);};}
+
+function roomAvgs(){return zones.map(k=>{const r=S.rooms[k];let n=0;const v=[0,0,0,0];for(const c of active)if(owner[c]===k){n++;for(let s=0;s<4;s++)v[s]+=C[c*4+s];}
+  return{id:r.id,name:r.name,v:v.map((x,s)=>x/n*[1,1,1/3.77,1/60][s])};});}
+function indoorVol(){let n=0;for(const c of active)if(S.rooms[owner[c]].type!=='陽台')n++;return n*V;}
+function cost(){return S.items.filter(it=>DEV.includes(it.t)).reduce((a,it)=>a+(it.price||0),0);}
+function renderResults(){const rows=roomAvgs(),vol=indoorVol(),air=outAir*3600,ach=vol?air/vol:0,ks=['co2','pm','tvoc','age'];
+  const kb=(lab,val,bv)=>`<div><b>${val}</b><span>${lab}${bv!=null?`（基準 ${bv}）`:''}</span></div>`;
+  $('#kpi').innerHTML=kb('室內進氣 CMH',air.toFixed(0),baseline&&baseline.air.toFixed(0))+kb('全戶換氣 次/時',ach.toFixed(2),baseline&&baseline.ach.toFixed(2))+kb('設備費 NT$',cost().toLocaleString(),baseline&&baseline.cost.toLocaleString());
+  $('#res').innerHTML=`<thead><tr><th>房間</th><th>CO₂</th><th>PM2.5</th><th>TVOC</th><th>空氣齡</th></tr></thead><tbody>`+rows.map(r=>{const b=baseline&&baseline.rows[r.id];
+    return`<tr><td>${esc(r.name)}</td>${ks.map((k,s)=>`<td>${b?`<span class="base">${LY[k].f(b[s])}</span>`:''}<span class="dot" style="background:${heat(r.v[s]/LY[k].thr)}"></span>${LY[k].f(r.v[s])}</td>`).join('')}</tr>`;}).join('')+'</tbody>';
+  const t=simT%86400;$('#clk').textContent=`${String(Math.floor(t/3600)).padStart(2,'0')}:${String(Math.floor(t%3600/60)).padStart(2,'0')}`;}
+
+function legend(){const L=LY[layer],stops=[0,.25,.5,.75,1,1.25,1.5,1.75,2].map(t=>heat(t)).join(',');
+  $('#legend').innerHTML=`<span>${L.n}（${L.u}）</span><span>0</span><span class="ramp" style="background:linear-gradient(90deg,${stops})"></span><span>${L.f(L.thr*2)}</span><span>參考上限 ${L.f(L.thr)} ${L.u}　·　藍綠＝良好、黃＝接近上限、紅＝超標</span>`;}
+
+/* ---------- wiring ---------- */
+$('#devtools').innerHTML=DEV.map(t=>`<button class="tb" data-tool="${t}"><span class="ic" style="background:${SPEC[t].col}">${SPEC[t].ic}</span>${SPEC[t].n}</button>`).join('');
+$('#exttools').innerHTML=EXT.map(t=>`<button class="tb" data-tool="${t}"><span class="ic sq" style="background:${SPEC[t].col}">${SPEC[t].ic}</span>${SPEC[t].n}</button>`).join('');
+$('#srctools').innerHTML=SRCS.map(t=>`<button class="tb" data-tool="${t}"><span class="ic" style="background:${SPEC[t].col}">${SPEC[t].ic}</span>${SPEC[t].n}</button>`).join('');
+$('#rtype').innerHTML=RT.map(t=>`<option ${t===rtype?'selected':''}>${t}</option>`).join('');
+$('#rtype').onchange=e=>{rtype=e.target.value;setTool('room');};
+function showTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);};
+function setTool(t){tool=t;document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));cv.style.cursor=t==='select'?'default':'crosshair';}
+$('#rail').addEventListener('click',e=>{const b=e.target.closest('.tb');if(b)setTool(b.dataset.tool);});
+$('#layers').innerHTML=Object.entries(LY).map(([k,v])=>`<button data-l="${k}" class="${k===layer?'on':''}">${v.n}</button>`).join('');
+$('#layers').onclick=e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;document.querySelectorAll('#layers button').forEach(x=>x.classList.toggle('on',x===b));legend();};
+$('#arrowsBtn').onclick=e=>{arrows=!arrows;e.target.classList.toggle('on',arrows);};
+$('#play').onclick=e=>{running=!running;e.target.textContent=running?'暫停':'播放';};
+$('#speed').onchange=e=>speed=+e.target.value;
+function ff(h){if(busy)return;busy=true;let left=h*3600;const tick=()=>{const t0=performance.now();while(left>0&&performance.now()-t0<25){const d=Math.min(dtMax,left);step(d);left-=d;}
+  if(left>0)setTimeout(tick,0);else{busy=false;renderResults();renderProps();toast(`已快轉 ${h} 小時`);}};tick();}
+$('#ff1').onclick=()=>ff(1);$('#ff8').onclick=()=>ff(8);
+$('#reset').onclick=()=>{resetC();renderResults();};
+$('#undo').onclick=doUndo;
+function doUndo(){if(!undo.length){toast('沒有可復原的步驟');return;}S=JSON.parse(undo.pop());last=strip(S);sel=null;save();rebuild();renderProps();renderResults();syncEnv();}
+$('#sample').onclick=()=>{undo.push(last);S=sample();last=strip(S);sel=null;save();rebuild();resetC();simT=22*3600;baseline=null;renderProps();renderResults();syncEnv();};
+$('#clear').onclick=()=>{undo.push(last);S.rooms=[];S.ops=[];S.items=[];sel=null;baseline=null;commit();toast('已清空，可按「復原」找回');};
+$('#saveBase').onclick=()=>{const rows={};for(const r of roomAvgs())rows[r.id]=r.v.slice();baseline={rows,air:outAir*3600,ach:indoorVol()?outAir*3600/indoorVol():0,cost:cost()};renderResults();toast('已存成比較基準');};
+$('#clrBase').onclick=()=>{baseline=null;renderResults();};
+$('#gD').innerHTML=DIRS.map(([n,d])=>`<option value="${d}">${n}風</option>`).join('');
+const PK='iaq-presets-v1';
+function psGet(){try{const a=JSON.parse(localStorage.getItem(PK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function psPut(a){try{localStorage.setItem(PK,JSON.stringify(a));return true}catch(e){toast('瀏覽器不允許儲存，請改用「複製備份」');return false}}
+function psRender(){const a=psGet(),el=$('#psList');
+  el.innerHTML=a.length?a.map((p,i)=>`<div class="row" style="align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1 1 8em"><b>${esc(p.name)}</b><span class="base">${esc(new Date(p.t).toLocaleString('zh-TW',{dateStyle:'short',timeStyle:'short'}))}</span></span><button class="btn" data-pl="${i}">載入</button><button class="btn" data-po="${i}">覆蓋</button><button class="btn" data-pd="${i}">刪除</button></div>`).join(''):'<p class="note">還沒有存任何格局。</p>';}
+$('#psSave').onclick=()=>{const n=$('#psName').value.trim()||('格局 '+(psGet().length+1));const a=psGet();a.push({name:n,t:Date.now(),data:strip(S)});if(psPut(a)){$('#psName').value='';psRender();toast(`已存成「${n}」`);}};
+$('#psList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=psGet(),d=b.dataset;
+  if(d.pl!=null){const p=a[+d.pl];if(!p)return;undo.push(last);S=fix(JSON.parse(p.data));last=strip(S);sel=null;baseline=null;save();rebuild();resetC();renderProps();renderResults();syncEnv();toast(`已載入「${p.name}」`);}
+  else if(d.po!=null){if(b.dataset.ok){a[+d.po].data=strip(S);a[+d.po].t=Date.now();psPut(a);psRender();toast('已覆蓋');}else{b.dataset.ok=1;b.textContent='確定覆蓋？';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='覆蓋';}},3000);}}
+  else if(d.pd!=null){if(b.dataset.ok){a.splice(+d.pd,1);psPut(a);psRender();toast('已刪除');}else{b.dataset.ok=1;b.textContent='確定刪除？';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='刪除';}},3000);}}});
+$('#psCopy').onclick=async()=>{const t=JSON.stringify({app:'iaq-planner',presets:psGet()});try{await navigator.clipboard.writeText(t);toast('已複製，請貼到記事本保存');}catch(e){const ta=$('#psText');ta.closest('details').open=true;ta.value=t;ta.focus();ta.select();toast('無法直接複製，文字已放進下方框內，請手動複製');}};
+function psImport(t){let o;try{o=JSON.parse(t)}catch(e){toast('看不懂這段文字，請確認是完整的備份');return}
+  let add=[];if(Array.isArray(o))add=o;else if(o&&Array.isArray(o.presets))add=o.presets;else if(o&&Array.isArray(o.rooms))add=[{name:'匯入的格局',t:Date.now(),data:JSON.stringify(o)}];
+  add=add.filter(p=>p&&typeof p.data==='string'&&typeof p.name==='string');if(!add.length){toast('裡面沒有找到格局');return}
+  const a=psGet();for(const p of add){try{JSON.parse(p.data);a.push({name:String(p.name).slice(0,40),t:+p.t||Date.now(),data:p.data});}catch(e){}}
+  if(psPut(a)){psRender();$('#psText').value='';toast(`已匯入 ${add.length} 個格局`);}}
+$('#psImport').onclick=()=>psImport($('#psText').value);
+$('#psFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(psImport);e.target.value='';};
+psRender();
+$('#gN').innerHTML=DIRS.map(([n,d])=>`<option value="${d}">${n}</option>`).join('');
+function renderSides(){$('#sides').innerHTML=SIDES.map(([k,n])=>{let h=`<div class="fld"><label for="sd_${k}">${n}</label><select id="sd_${k}" data-sd="${k}">${Object.entries(SIDE).map(([v,e])=>`<option value="${v}" ${S.sides[k]===v?'selected':''}>${e.n}</option>`).join('')}</select></div>`;
+  if(S.sides[k]==='lane'){const L=S.lanes[k];h+=`<div class="fld"><label>　巷寬 m</label><input type="number" data-lw="${k}" min="1" max="60" step="0.5" value="${L.w}"></div><div class="fld"><label>　對面樓層</label><input type="number" data-lf="${k}" min="1" max="40" step="1" value="${L.f}"></div><p class="note" style="margin:0 0 8px">高寬比 ${laneR(k).toFixed(2)}，牆面風壓約剩 ${(sideWf(k)*100).toFixed(0)}%（以每層 3 m 計）</p>`;}
+  return h;}).join('');}
+$('#sides').addEventListener('change',e=>{const d=e.target.dataset,v=parseFloat(e.target.value);
+  if(d.sd)S.sides[d.sd]=e.target.value;else if(d.lw&&!isNaN(v))S.lanes[d.lw].w=Math.max(1,v);else if(d.lf&&!isNaN(v))S.lanes[d.lf].f=Math.max(1,Math.round(v));else return;commit();renderSides();});
+const env=[['#gH','H'],['#gW','wind'],['#gD','dir'],['#gN','north'],['#gPM','outPM'],['#gCO','outCO2']];
+function syncEnv(){for(const[s,k]of env)$(s).value=S[k];renderSides();$('#cW').value=S.gw*DX;$('#cH').value=S.gh*DX;}
+function bbox(){if(!S.rooms.length)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of S.rooms){x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h);}return{x0,y0,x1,y1};}
+function shift(dx,dy){const b=bbox();if(!b)return;if(b.x0+dx<0||b.y0+dy<0){toast('已到左／上邊界');return;}
+  for(const r of S.rooms){r.x+=dx;r.y+=dy;}for(const o of S.ops){if(o.o==='v'){o.line+=dx;o.a+=dy;o.b+=dy;}else{o.line+=dy;o.a+=dx;o.b+=dx;}}for(const it of S.items){it.x+=dx;it.y+=dy;}
+  S.gw=Math.max(S.gw,b.x1+dx+2);S.gh=Math.max(S.gh,b.y1+dy+2);resetC();commit();syncEnv();}
+document.querySelectorAll('[data-sh]').forEach(bt=>bt.onclick=()=>{const[a,b]=bt.dataset.sh.split(',').map(Number);shift(a,b);});
+$('#center').onclick=()=>{const b=bbox();if(!b)return;shift(Math.floor((S.gw-(b.x1-b.x0))/2)-b.x0,Math.floor((S.gh-(b.y1-b.y0))/2)-b.y0);};
+for(const[id,k]of[['#cW','gw'],['#cH','gh']])$(id).addEventListener('change',e=>{const v=Math.round(parseFloat(e.target.value)/DX);const b=bbox();
+  if(isNaN(v))return;const mn=k==='gw'?Math.max(20,b?b.x1:0):Math.max(14,b?b.y1:0);S[k]=Math.min(120,Math.max(mn,v));if(S[k]!==v)toast('畫布不能小於目前格局');commit();syncEnv();});
+for(const[s,k]of env)$(s).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;S[k]=k==='H'?Math.min(4,Math.max(2.2,v)):v;commit();});
+const setOps=(k,v)=>{S.ops.forEach(o=>{if(o.k===k)o.open=v;});commit();};
+$('#doorsC').onclick=()=>setOps('door',false);$('#doorsO').onclick=()=>setOps('door',true);
+$('#winC').onclick=()=>setOps('window',0);$('#winO').onclick=()=>setOps('window',0.5);
+addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();doUndo();}
+  else if(e.key==='Delete'||e.key==='Backspace'){const t=getSel();if(t){e.preventDefault();del(t);}}else if(e.key==='Escape'){setTool('select');sel=null;renderProps();}});
+const ro=new ResizeObserver(size);ro.observe(stage);
+
+S=load();setGrid(S.gw,S.gh);last=strip(S);resetC();rebuild();window.__sized=1;size();syncEnv();legend();renderProps();renderResults();
+let lt=performance.now(),lr=0;
+function frame(now){const el=Math.min(0.1,(now-lt)/1000);lt=now;
+  if(running&&!busy&&active.length){let tg=speed*el,n=Math.ceil(tg/dtMax);if(n>300){n=300;tg=300*dtMax;}if(n>0){const d=tg/n;for(let k=0;k<n;k++)step(d);}}
+  draw();if(now-lr>500){renderResults();if(hover)status(hover[0],hover[1]);lr=now;}requestAnimationFrame(frame);}
+if(firstVisit)showTab('help');
+requestAnimationFrame(frame);
+if(document.fonts)document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>

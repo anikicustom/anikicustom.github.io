@@ -44,7 +44,11 @@ button.pri{background:var(--acc);color:#1a1205;border-color:var(--acc);font-weig
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,select:focus-visible,input:focus-visible,#drop:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btns .pri{grid-column:1/-1}
+#pick{grid-column:1/-1}
+.dlh{font-size:14px;color:var(--mute);margin-bottom:-8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0e141c;padding:4px;border-radius:12px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;min-height:40px;padding:6px 4px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1a1205;font-weight:700}
 .share{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .share a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#1c2633;color:var(--ink);text-decoration:none;font-size:16px}
 .share a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
@@ -85,9 +89,14 @@ footer ul{margin:4px 0 0;padding-left:20px}
   </div>
 
   <aside>
+    <div class="seg" role="group" aria-label="顯示方式">
+      <button data-mode="points" aria-pressed="true">點雲</button>
+      <button data-mode="mesh" aria-pressed="false">網格</button>
+      <button data-mode="splat" aria-pressed="false">高斯潑濺</button>
+    </div>
     <div class="row">
       <label for="strength">深度強度 <b id="strengthV">1.0</b></label>
-      <input id="strength" type="range" min="0.2" max="2.5" step="0.1" value="1">
+      <input id="strength" type="range" min="0" max="3" step="0.1" value="1">
     </div>
     <div class="row">
       <label for="psize">點的大小 <b id="psizeV">1.2</b></label>
@@ -107,9 +116,12 @@ footer ul{margin:4px 0 0;padding-left:20px}
       </select>
     </div>
     <label class="chk"><input id="swing" type="checkbox" checked> 自動左右搖擺</label>
+    <div class="dlh">下載（照你現在的設定）</div>
     <div class="btns">
-      <button id="savePly" class="pri" disabled>下載點雲 .ply</button>
-      <button id="saveDepth" disabled>下載深度圖</button>
+      <button id="savePly" class="pri" disabled>點雲 .ply</button>
+      <button id="saveMesh" disabled>網格 .glb</button>
+      <button id="saveGs" disabled>高斯潑濺 .ply</button>
+      <button id="saveDepth" disabled>深度圖 .png</button>
       <button id="pick">換一張照片</button>
     </div>
     <div class="share">
@@ -129,15 +141,16 @@ footer ul{margin:4px 0 0;padding-left:20px}
 <section class="info">
   <div><h2>剛剛發生了什麼</h2><p>照片只有平面的顏色。這裡用的 AI 模型叫 <em>Depth Anything V2</em>，它看過大量照片，學會「從一張圖猜遠近」。我們把每個像素依照猜出來的距離往後推，就得到一團有前後關係的彩色點。</p></div>
   <div><h2>為什麼轉到側面會破</h2><p>相機只拍到正面，物體背後完全沒有資料，所以轉太多角度會看到一片片「紙板」。要補齊背面，就要用多張照片或生成式 3D 模型，這就是下一步的主題。</p></div>
-  <div><h2>拿進 Blender</h2><p>下載的 .ply 用 <em>File › Import › Stanford PLY</em> 匯入，已經是 Z 朝上。點雲本身不會被算圖，可以加 Geometry Nodes 的 Mesh to Points + Set Material 顯示，或當建模的參考。</p></div>
+  <div><h2>拿進 Blender</h2><p>點雲 .ply 用 <em>File › Import › Stanford PLY</em>；網格 .glb 用 <em>File › Import › glTF</em>，已經帶照片貼圖；高斯潑濺 .ply 可用 <em>KIRI 3DGS Render</em> 外掛匯入，或丟進 SuperSplat 網頁看。三種檔案的位置和大小互相對得上，都是 Z 朝上。網頁裡的高斯潑濺是簡化預覽，實際效果以匯入後為準。</p></div>
   <div><h2>關於這頁</h2><p>全部在你的瀏覽器裡計算，照片不會上傳到任何地方。第一次開啟要下載約 27 MB 的模型，之後會快很多。</p></div>
 </section>
 
 <footer>
-  <p>製作日期：2026-12-12 · 最後更新：2026-12-12（v1.4）</p>
+  <p>製作日期：2026-12-12 · 最後更新：2026-12-12（v1.5）</p>
   <details>
     <summary>更新紀錄</summary>
     <ul>
+      <li>v1.5（2026-12-12）：可切換點雲、網格、高斯潑濺三種顯示；新增網格 .glb（帶照片貼圖）和高斯潑濺 .ply 下載；深度強度 1.0 改成比較接近真實的比例。</li>
       <li>v1.4（2026-12-12）：深度圖改成原圖尺寸、16 位元灰階，適合置換貼圖和後製合成。</li>
       <li>v1.3（2026-12-12）：統計「生成點雲」和「下載 PLY」的次數。</li>
       <li>v1.2（2026-12-12）：加上匿名的造訪人數統計（GoatCounter，不用 cookie）。</li>
@@ -153,6 +166,8 @@ footer ul{margin:4px 0 0;padding-left:20px}
 <script id="core">
 {
   const P3 = {};
+  // 深度強度 1.0 的實際倍率（v1.5 起調成原本的 1/4，看起來比較接近真實比例）
+  P3.DEPTH_K = 0.25;
   // 由深度圖 + 照片像素建點雲（three.js 座標：X 右、Y 上、相機看向 -Z）
   // depth: Float32Array 逆深度（越大越近），dw×dh；rgba: 已縮成 w×h 的照片像素
   P3.build = function (depth, dw, dh, rgba, w, h, o) {
@@ -161,7 +176,7 @@ footer ul{margin:4px 0 0;padding-left:20px}
     const span = (hi - lo) || 1;
     const fovH = (o.fov || 60) * Math.PI / 180;
     const f = 0.5 * Math.max(w, h) / Math.tan(fovH / 2);
-    const s = o.strength, cut = o.skyCut;
+    const s = o.strength * P3.DEPTH_K, cut = o.skyCut;
     const zmin = 1 / 1.12;
     const pos = new Float32Array(w * h * 3), col = new Uint8Array(w * h * 3), zc = new Float32Array(w * h);
     let k = 0;
@@ -223,6 +238,107 @@ footer ul{margin:4px 0 0;padding-left:20px}
     out.set(lh, 0); out.set(data, lh.length); out.set(ch, lh.length + sz); out.set(end, lh.length + sz + ch.length);
     return out;
   };
+  // 網格：同一份深度做成浮雕網格（帶 UV），太陡的面（物體邊緣被拉長的皮）會切掉
+  P3.mesh = function (depth, dw, dh, w, h, o) {
+    const n = depth.length, tmp = Float32Array.from(depth).sort();
+    const lo = tmp[Math.floor(n * 0.01)], hi = tmp[Math.floor(n * 0.995)], span = (hi - lo) || 1;
+    const fovH = (o.fov || 60) * Math.PI / 180, f = 0.5 * Math.max(w, h) / Math.tan(fovH / 2);
+    const s = o.strength * P3.DEPTH_K, cut = o.skyCut, zmin = 1 / 1.12, steep = o.steep || 8;
+    const Z = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) {
+      const fy = (j + 0.5) / h * dh - 0.5, y0 = Math.max(0, Math.min(dh - 1, Math.floor(fy))), y1 = Math.min(dh - 1, y0 + 1), ty = Math.max(0, Math.min(1, fy - y0));
+      for (let i = 0; i < w; i++) {
+        const fx = (i + 0.5) / w * dw - 0.5, x0 = Math.max(0, Math.min(dw - 1, Math.floor(fx))), x1 = Math.min(dw - 1, x0 + 1), tx = Math.max(0, Math.min(1, fx - x0));
+        const d = (depth[y0 * dw + x0] * (1 - tx) + depth[y0 * dw + x1] * tx) * (1 - ty) + (depth[y1 * dw + x0] * (1 - tx) + depth[y1 * dw + x1] * tx) * ty;
+        let dn = (d - lo) / span; dn = dn < 0 ? 0 : dn > 1 ? 1 : dn;
+        Z[j * w + i] = dn < cut ? 0 : zmin + (1 / (0.12 + dn) - zmin) * s;
+      }
+    }
+    const ok = (a, b, len) => { const za = Z[a], zb = Z[b]; return Math.abs(za - zb) <= steep * len * 0.5 * (za + zb) / f; };
+    const remap = new Int32Array(w * h).fill(-1), tris = [];
+    let nv = 0;
+    const use = v => { if (remap[v] < 0) remap[v] = nv++; return remap[v]; };
+    for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+      const a = j * w + i, b = a + 1, c = a + w, d = c + 1;
+      const za = Z[a], zb = Z[b], zc = Z[c], zd = Z[d];
+      if (za && zb && zc && ok(a, b, 1) && ok(a, c, 1) && ok(b, c, 1.4142)) tris.push(a, c, b);
+      if (zb && zc && zd && ok(b, d, 1) && ok(c, d, 1) && ok(b, c, 1.4142)) tris.push(b, c, d);
+    }
+    const idx = new Uint32Array(tris.length);
+    for (let t = 0; t < tris.length; t++) idx[t] = use(tris[t]);
+    const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+    for (let v = 0; v < w * h; v++) {
+      const r = remap[v]; if (r < 0) continue;
+      const i = v % w, j = (v - i) / w, z = Z[v];
+      pos[r * 3] = (i + 0.5 - w / 2) / f * z; pos[r * 3 + 1] = -(j + 0.5 - h / 2) / f * z; pos[r * 3 + 2] = -z;
+      uv[r * 2] = (i + 0.5) / w; uv[r * 2 + 1] = (j + 0.5) / h;
+    }
+    return { count: nv, tris: idx.length / 3, pos, uv, idx };
+  };
+
+  // GLB：網格 + 照片貼圖（JPEG），glTF 是 Y 朝上，Blender 匯入會自動轉成 Z 朝上，和點雲 .ply 對得上
+  P3.glb = function (m, jpeg, scale) {
+    scale = scale || 2;
+    const pad4 = n => (n + 3) & ~3;
+    const P = new Float32Array(m.pos.length); const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < P.length; i++) { const v = m.pos[i] * scale, k = i % 3; P[i] = v; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; }
+    const parts = [new Uint8Array(P.buffer), new Uint8Array(m.uv.buffer, m.uv.byteOffset, m.uv.byteLength), new Uint8Array(m.idx.buffer, m.idx.byteOffset, m.idx.byteLength), jpeg];
+    const views = []; let off = 0;
+    for (const p of parts) { views.push({ buffer: 0, byteOffset: off, byteLength: p.length }); off = pad4(off + p.length); }
+    views[0].target = 34962; views[1].target = 34962; views[2].target = 34963;
+    const gl = {
+      asset: { version: '2.0', generator: 'photo-to-3D web page' },
+      extensionsUsed: ['KHR_materials_unlit'],
+      scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'photo_relief' }],
+      meshes: [{ name: 'photo_relief', primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, indices: 2, material: 0 }] }],
+      materials: [{ name: 'photo', doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 1 }, extensions: { KHR_materials_unlit: {} } }],
+      textures: [{ source: 0, sampler: 0 }], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
+      images: [{ bufferView: 3, mimeType: 'image/jpeg', name: 'photo' }],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: m.count, type: 'VEC3', min: mn, max: mx },
+        { bufferView: 1, componentType: 5126, count: m.count, type: 'VEC2' },
+        { bufferView: 2, componentType: 5125, count: m.idx.length, type: 'SCALAR' }],
+      bufferViews: views, buffers: [{ byteLength: off }]
+    };
+    const js = new TextEncoder().encode(JSON.stringify(gl)), jl = pad4(js.length);
+    const out = new Uint8Array(12 + 8 + jl + 8 + off), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+    dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); out.set(js, 20); out.fill(32, 20 + js.length, 20 + jl);
+    const b0 = 20 + jl; dv.setUint32(b0, off, true); dv.setUint32(b0 + 4, 0x004E4942, true);
+    for (let i = 0; i < parts.length; i++) out.set(parts[i], b0 + 8 + views[i].byteOffset);
+    return out;
+  };
+
+  // 高斯潑濺 .ply（標準 3DGS 格式，SH 0 階帶顏色，f_rest 補 0），座標和點雲 .ply 一樣是 Blender Z 朝上
+  P3.SPLAT_XY = 0.55; P3.SPLAT_Z = 0.12; P3.SPLAT_OP = 0.98;
+  P3.splat = function (c, scale) {
+    scale = scale || 2;
+    const props = ['x', 'y', 'z', 'nx', 'ny', 'nz', 'f_dc_0', 'f_dc_1', 'f_dc_2'];
+    for (let i = 0; i < 45; i++) props.push('f_rest_' + i);
+    props.push('opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3');
+    const NP = props.length;
+    const head = new TextEncoder().encode('ply\nformat binary_little_endian 1.0\ncomment 3D gaussian splats from one photo (photo-to-3D web page)\nelement vertex ' + c.count + '\n' + props.map(p => 'property float ' + p).join('\n') + '\nend_header\n');
+    const out = new Uint8Array(head.length + c.count * NP * 4); out.set(head);
+    const dv = new DataView(out.buffer);
+    const C0 = 0.28209479177387814, op = Math.log(P3.SPLAT_OP / (1 - P3.SPLAT_OP));
+    const ri = props.indexOf('opacity');
+    let o = head.length;
+    for (let i = 0; i < c.count; i++) {
+      const sp = c.zc[i] / c.f * scale;
+      const v = [c.pos[i * 3] * scale, -c.pos[i * 3 + 2] * scale, c.pos[i * 3 + 1] * scale, 0, 0, 0,
+        (c.col[i * 3] / 255 - 0.5) / C0, (c.col[i * 3 + 1] / 255 - 0.5) / C0, (c.col[i * 3 + 2] / 255 - 0.5) / C0];
+      for (let k = 0; k < 9; k++) dv.setFloat32(o + k * 4, v[k], true);
+      const t = o + ri * 4;
+      dv.setFloat32(t, op, true);
+      dv.setFloat32(t + 4, Math.log(sp * P3.SPLAT_XY), true);
+      dv.setFloat32(t + 8, Math.log(sp * P3.SPLAT_Z), true);
+      dv.setFloat32(t + 12, Math.log(sp * P3.SPLAT_XY), true);
+      dv.setFloat32(t + 16, 1, true);
+      o += NP * 4;
+    }
+    return out;
+  };
+
   // 深度圖：雙線性放大到原圖尺寸，轉成 16 位元（近 = 白）
   P3.depth16 = function (data, w, h, W, H) {
     const n = data.length, t = Float32Array.from(data).sort();
@@ -321,6 +437,69 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         gl_PointSize = clamp(uSize * zc * uScale / max(-mv.z, 0.001), 1.0, 64.0); }`,
     fragmentShader: `varying vec3 vC; void main(){ vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(vC, 1.0); }`
   });
+
+  // 高斯潑濺的簡化預覽：每顆是面向相機的高斯圓點，由遠到近疊上去
+  const gsMat = new THREE.ShaderMaterial({
+    uniforms: { uScale: { value: 1 }, uK: { value: 6 * P3.SPLAT_XY }, uOp: { value: P3.SPLAT_OP } },
+    vertexShader: `attribute vec3 rgb; attribute float zc; uniform float uScale; uniform float uK; varying vec3 vC;
+      void main(){ vC = rgb; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(uK * zc * uScale / max(-mv.z, 0.001), 1.0, 128.0); }`,
+    fragmentShader: `uniform float uOp; varying vec3 vC; void main(){ vec2 d = (gl_PointCoord - 0.5) * 6.0; float a = uOp * exp(-0.5 * dot(d, d)); if (a < 0.02) discard; gl_FragColor = vec4(vC, a); }`,
+    transparent: true, depthWrite: false
+  });
+  const meshMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, color: 0xffffff });
+  let splats = null, meshObj = null, viewMode = 'points', texCanvas = null, texture = null, lastSortKey = '';
+  const sortBuf = { d: null, b: null, cnt: new Uint32Array(65536) };
+  function sortSplats() {
+    if (!splats || !cloud || !splats.visible) return;
+    camera.updateMatrixWorld(); const e = camera.matrixWorldInverse.elements;
+    const key = Array.from(e, x => x.toFixed(4)).join(','); if (key === lastSortKey) return; lastSortKey = key;
+    const p = cloud.pos, n = cloud.count;
+    if (!sortBuf.d || sortBuf.d.length < n) { sortBuf.d = new Float32Array(n); sortBuf.b = new Uint16Array(n); }
+    const d = sortBuf.d, b = sortBuf.b, cnt = sortBuf.cnt; let mn = Infinity, mx = -Infinity;
+    for (let i = 0; i < n; i++) { const z = e[2] * p[i * 3] + e[6] * p[i * 3 + 1] + e[10] * p[i * 3 + 2] + e[14]; d[i] = z; if (z < mn) mn = z; if (z > mx) mx = z; }
+    cnt.fill(0); const sc = 65535 / ((mx - mn) || 1);
+    for (let i = 0; i < n; i++) { const k = ((d[i] - mn) * sc) | 0; b[i] = k; cnt[k]++; }
+    for (let k = 0, s = 0; k < 65536; k++) { const c = cnt[k]; cnt[k] = s; s += c; }
+    const idx = splats.geometry.index.array;
+    for (let i = 0; i < n; i++) idx[cnt[b[i]]++] = i;
+    splats.geometry.index.needsUpdate = true;
+  }
+  function clearObjs() {
+    if (points) { scene.remove(points); points.geometry.dispose(); points = null; }
+    if (splats) { scene.remove(splats); splats.geometry.dispose(); splats = null; }
+    if (meshObj) { scene.remove(meshObj); meshObj.geometry.dispose(); meshObj = null; }
+  }
+  function meshFromSettings() {
+    const side = +$('density').value, k = Math.min(1, side / Math.max(photo.w, photo.h));
+    const w = Math.max(2, Math.round(photo.w * k)), h = Math.max(2, Math.round(photo.h * k));
+    return P3.mesh(depthRaw.data, depthRaw.w, depthRaw.h, w, h, { strength: +$('strength').value, skyCut: +$('sky').value / 100, fov: 60 });
+  }
+  function buildMeshView() {
+    if (meshObj) { scene.remove(meshObj); meshObj.geometry.dispose(); meshObj = null; }
+    if (!depthRaw) return null;
+    const m = meshFromSettings(), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2));
+    g.setIndex(new THREE.BufferAttribute(m.idx, 1));
+    meshObj = new THREE.Mesh(g, meshMat); meshObj.frustumCulled = false; scene.add(meshObj);
+    return m;
+  }
+  const NAMES = { points: '點雲', mesh: '網格', splat: '高斯潑濺' }, DL = { points: 'savePly', mesh: 'saveMesh', splat: 'saveGs' };
+  function applyMode() {
+    if (points) points.visible = viewMode === 'points';
+    if (splats) { splats.visible = viewMode === 'splat'; lastSortKey = ''; }
+    if (meshObj) meshObj.visible = viewMode === 'mesh';
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === viewMode)));
+    Object.entries(DL).forEach(([m, id]) => $(id).classList.toggle('pri', m === viewMode));
+  }
+  function setMode(m) {
+    viewMode = m;
+    if (m === 'mesh' && !meshObj && depthRaw) { const r = buildMeshView(); if (r) msg(`網格：${r.tris.toLocaleString()} 個三角面`); }
+    else if (cloud) msg(m === 'splat' ? `高斯潑濺：${cloud.count.toLocaleString()} 顆（畫面是簡化預覽）` : `點雲：${cloud.count.toLocaleString()} 個點`);
+    applyMode();
+  }
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   let points = null, cloud = null, frontPos = new THREE.Vector3(), target = new THREE.Vector3(), swingT0 = 0;
 
   function resize() {
@@ -332,18 +511,24 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   function updateScale() {
     if (!cloud) return;
     const hpx = renderer.domElement.height;
-    mat.uniforms.uScale.value = (hpx / 2) * camera.projectionMatrix.elements[5] / cloud.f;
+    mat.uniforms.uScale.value = gsMat.uniforms.uScale.value = (hpx / 2) * camera.projectionMatrix.elements[5] / cloud.f;
   }
   new ResizeObserver(resize).observe(stage);
 
   function show(c, keepView) {
-    if (points) { scene.remove(points); points.geometry.dispose(); }
+    clearObjs();
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3));
     g.setAttribute('rgb', new THREE.BufferAttribute(c.col, 3, true));
     g.setAttribute('zc', new THREE.BufferAttribute(c.zc, 1));
     points = new THREE.Points(g, mat); points.frustumCulled = false;
     scene.add(points); cloud = c;
+    const g2 = new THREE.BufferGeometry();
+    ['position', 'rgb', 'zc'].forEach(a => g2.setAttribute(a, g.attributes[a]));
+    g2.setIndex(new THREE.BufferAttribute(new Uint32Array(c.count), 1));
+    splats = new THREE.Points(g2, gsMat); splats.frustumCulled = false; scene.add(splats); lastSortKey = '';
+    if (viewMode === 'mesh') buildMeshView();
+    applyMode();
     if (!keepView) {
       const { w, h } = photo;
       const vfov = 2 * Math.atan((h / 2) / c.f) * 180 / Math.PI;
@@ -371,6 +556,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       camera.position.set(Math.sin(yaw) * r * Math.cos(pitch), Math.sin(pitch) * r, target.z + Math.cos(yaw) * r * Math.cos(pitch));
       camera.lookAt(target);
     } else controls.update();
+    if (viewMode === 'splat') sortSplats();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(loop);
@@ -489,6 +675,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     work.width = Math.round(bmp.width * k); work.height = Math.round(bmp.height * k);
     work.getContext('2d').drawImage(bmp, 0, 0, work.width, work.height);
     drawThumb($('tPhoto'), work);
+    const kt = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+    texCanvas = document.createElement('canvas'); texCanvas.width = Math.round(bmp.width * kt); texCanvas.height = Math.round(bmp.height * kt);
+    texCanvas.getContext('2d').drawImage(bmp, 0, 0, texCanvas.width, texCanvas.height);
+    if (texture) texture.dispose();
+    texture = new THREE.CanvasTexture(texCanvas); texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace;
+    meshMat.map = texture; meshMat.needsUpdate = true;
     drop.classList.add('hide');
     try {
       const { T, p, fallback } = await loadModel();
@@ -510,7 +702,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       rebuild(false);
       hideBusy();
       $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 6000);
-      $('savePly').disabled = $('saveDepth').disabled = false;
+      ['savePly', 'saveMesh', 'saveGs', 'saveDepth'].forEach(id => $(id).disabled = false);
       msg(`完成：${cloud.count.toLocaleString()} 個點（用 ${mode} 計算）`);
       track('pointcloud-generate', '照片變 3D 點雲：生成點雲');
     } catch (e) {
@@ -558,8 +750,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       let dl = null; try { dl = await window.claude.use('downloads'); } catch { }
       if (!dl) { msg('這個檢視不能下載檔案，請改用電腦瀏覽器開啟這一頁。', true); return; }
       let fname = name, body = data;
-      if (name.endsWith('.ply')) { fname = name.replace(/\.ply$/, '.zip'); body = P3.zip(name, data); }
-      try { await dl.save({ filename: fname, data: new Blob([body]) }); msg('已存檔：' + fname + (fname !== name ? '（解壓縮後就是 .ply）' : '')); }
+      if (/\.(ply|glb)$/.test(name)) { fname = name.replace(/\.(ply|glb)$/, '.zip'); body = P3.zip(name, data); }
+      try { await dl.save({ filename: fname, data: new Blob([body]) }); msg('已存檔：' + fname + (fname !== name ? '（解壓縮後就是 ' + name + '）' : '')); }
       catch (e) { if (e && e.code !== 'declined') msg('存檔沒有成功（' + (e.code || e.message || e) + '）', true); }
       return;
     }
@@ -583,6 +775,24 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       track('pointcloud-download-depth', '照片變 3D 點雲：下載深度圖');
     } catch (e) { msg('深度圖產生失敗：' + (e && e.message || e), true); }
     btn.disabled = false;
+  });
+
+  $('saveMesh').addEventListener('click', async () => {
+    if (!depthRaw || !texCanvas) return;
+    const btn = $('saveMesh'); btn.disabled = true; msg('正在打包網格和貼圖…');
+    try {
+      const m = meshFromSettings();
+      const blob = await new Promise(r => texCanvas.toBlob(r, 'image/jpeg', 0.9));
+      const jpg = new Uint8Array(await blob.arrayBuffer());
+      await save(`mesh_${stamp()}.glb`, P3.glb(m, jpg, 2));
+      track('pointcloud-download-mesh', '照片變 3D 點雲：下載網格');
+    } catch (e) { msg('網格產生失敗：' + (e && e.message || e), true); }
+    btn.disabled = false;
+  });
+  $('saveGs').addEventListener('click', async () => {
+    if (!cloud) return;
+    await save(`gaussian_${stamp()}.ply`, P3.splat(cloud, 2));
+    track('pointcloud-download-splat', '照片變 3D 點雲：下載高斯潑濺');
   });
 
   // ---------- 分享 ----------

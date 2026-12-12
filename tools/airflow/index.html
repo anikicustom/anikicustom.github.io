@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>居家空氣流動規劃器</title>
+<title data-t="title">居家空氣流動規劃器</title>
 <meta name="description" content="畫出自家格局、放上新風機或清淨機，看空氣怎麼流、哪個房間會悶。打開網頁就能用的簡化教學模型。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -30,6 +30,10 @@ h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0;text-wrap:balance;fon
 .sitefoot a{color:var(--blue)}
 .sitefoot summary{cursor:pointer;min-height:32px}
 .sitefoot ul{margin:4px 0 0;padding-left:20px}
+.top{position:relative;padding-right:96px!important}
+.lang{position:absolute;top:12px;right:14px;min-height:40px;padding:6px 12px;font-size:15px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--mute);cursor:pointer}
+.lang span.on{color:var(--acc);font-weight:700}
+.lang:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 </style>
 <script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -45,19 +49,20 @@ h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0;text-wrap:balance;fon
 select,input[type=number],input[type=text]{min-height:38px;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:0 8px;font-size:16px}
 </style>
 <header class="top">
+  <button id="langBtn" class="lang" type="button" aria-label="切換語言 / Switch language"><span data-l="zh">中</span> / <span data-l="en">EN</span></button>
   <div>
-    <h1>居家空氣流動規劃器</h1>
-    <p>畫出自家格局、放上新風機或清淨機，看空氣怎麼流、哪個房間會悶。簡化教學模型：適合比較方案，不是工程驗證。</p>
+    <h1 data-t="h1">居家空氣流動規劃器</h1>
+    <p data-t="sub">畫出自家格局、放上新風機或清淨機，看空氣怎麼流、哪個房間會悶。簡化教學模型：適合比較方案，不是工程驗證。</p>
   </div>
   <div class="clock">
     <span class="time" id="clk">22:00</span>
     <button class="btn pri" id="play">暫停</button>
-    <select id="speed" aria-label="模擬速度">
-      <option value="60">1 分鐘／秒</option><option value="300" selected>5 分鐘／秒</option><option value="900">15 分鐘／秒</option><option value="3600">1 小時／秒</option>
+    <select id="speed" aria-label="模擬速度" data-t-aria="speedAria">
+      <option value="60" data-t="sp1">1 分鐘／秒</option><option value="300" selected data-t="sp2">5 分鐘／秒</option><option value="900" data-t="sp3">15 分鐘／秒</option><option value="3600" data-t="sp4">1 小時／秒</option>
     </select>
-    <button class="btn" id="ff1">快轉 1 小時</button>
-    <button class="btn" id="ff8">快轉 8 小時</button>
-    <button class="btn" id="reset">濃度歸零</button>
+    <button class="btn" id="ff1" data-t="ff1">快轉 1 小時</button>
+    <button class="btn" id="ff8" data-t="ff8">快轉 8 小時</button>
+    <button class="btn" id="reset" data-t="reset">濃度歸零</button>
   </div>
 </header>
 
@@ -110,40 +115,40 @@ th{font-weight:500;color:var(--mute)}
 @media(max-width:700px){.results{grid-template-columns:minmax(0,1fr)}}
 </style>
 <main class="work">
-  <nav class="rail" id="rail" aria-label="工具">
-    <h3>格局</h3>
-    <button class="tb on" data-tool="select"><span class="ic" style="background:#56636e">選</span>選取／移動</button>
-    <button class="tb" data-tool="room"><span class="ic" style="background:#3a4752">房</span>畫房間</button>
-    <select id="rtype" aria-label="房間類型"></select>
-    <button class="tb" data-tool="door"><span class="ic" style="background:#9a5b2a">門</span>門</button>
-    <button class="tb" data-tool="window"><span class="ic" style="background:#1d5fc0">窗</span>窗</button>
-    <button class="tb" data-tool="arch"><span class="ic" style="background:#7b8792">口</span>開口</button>
-    <button class="tb" data-tool="erase"><span class="ic" style="background:#b23a3a">刪</span>刪除</button>
-    <h3>改善設備</h3>
+  <nav class="rail" id="rail" aria-label="工具" data-t-aria="railAria">
+    <h3 data-t="hLayout">格局</h3>
+    <button class="tb on" data-tool="select"><span class="ic" style="background:#56636e" data-t="ic_select">選</span><span data-t="t_select">選取／移動</span></button>
+    <button class="tb" data-tool="room"><span class="ic" style="background:#3a4752" data-t="ic_room">房</span><span data-t="t_room">畫房間</span></button>
+    <select id="rtype" aria-label="房間類型" data-t-aria="rtypeAria"></select>
+    <button class="tb" data-tool="door"><span class="ic" style="background:#9a5b2a" data-t="ic_door">門</span><span data-t="t_door">門</span></button>
+    <button class="tb" data-tool="window"><span class="ic" style="background:#1d5fc0" data-t="ic_window">窗</span><span data-t="t_window">窗</span></button>
+    <button class="tb" data-tool="arch"><span class="ic" style="background:#7b8792" data-t="ic_arch">口</span><span data-t="t_arch">開口</span></button>
+    <button class="tb" data-tool="erase"><span class="ic" style="background:#b23a3a" data-t="ic_erase">刪</span><span data-t="t_erase">刪除</span></button>
+    <h3 data-t="hDev">改善設備</h3>
     <div id="devtools"></div>
-    <h3>室內污染源</h3>
+    <h3 data-t="hSrc">室內污染源</h3>
     <div id="srctools"></div>
-    <h3>外部污染源（放屋外）</h3>
+    <h3 data-t="hExt">外部污染源（放屋外）</h3>
     <div id="exttools"></div>
   </nav>
 
   <div class="planbox">
     <div class="bar">
       <div class="seg" id="layers"></div>
-      <div class="seg"><button id="arrowsBtn" class="on">流向箭頭</button></div>
-      <button class="btn" id="undo">復原</button>
-      <button class="btn" id="sample">載入範例</button>
-      <button class="btn" id="clear">清空</button>
+      <div class="seg"><button id="arrowsBtn" class="on" data-t="arrows">流向箭頭</button></div>
+      <button class="btn" id="undo" data-t="undo">復原</button>
+      <button class="btn" id="sample" data-t="sample">載入範例</button>
+      <button class="btn" id="clear" data-t="clear">清空</button>
     </div>
     <div class="stage" id="stage"><canvas id="cv"></canvas></div>
     <div class="legend" id="legend"></div>
-    <div class="status" id="status">滑過平面圖可看該格數值</div>
+    <div class="status" id="status"></div>
     <div class="results">
       <div>
-        <h2>全戶結果</h2>
+        <h2 data-t="whole">全戶結果</h2>
         <div class="kpi" id="kpi"></div>
-        <div class="row"><button class="btn" id="saveBase">存成比較基準</button><button class="btn" id="clrBase">清除基準</button></div>
-        <p class="note">存基準後再改設備或門窗，表格會顯示「改前（小字）→ 改後」。</p>
+        <div class="row"><button class="btn" id="saveBase" data-t="saveBase">存成比較基準</button><button class="btn" id="clrBase" data-t="clrBase">清除基準</button></div>
+        <p class="note" data-t="baseNote">存基準後再改設備或門窗，表格會顯示「改前（小字）→ 改後」。</p>
       </div>
       <div style="overflow-x:auto"><table id="res"></table></div>
     </div>
@@ -151,42 +156,42 @@ th{font-weight:500;color:var(--mute)}
 
   <aside class="side">
     <div class="tabs" id="tabs" role="tablist">
-      <button data-tab="props" class="on">屬性</button><button data-tab="env">環境</button><button data-tab="file">畫布與存檔</button><button data-tab="help">說明</button>
+      <button data-tab="props" class="on" data-t="tabProps">屬性</button><button data-tab="env" data-t="tabEnv">環境</button><button data-tab="file" data-t="tabFile">畫布與存檔</button><button data-tab="help" data-t="tabHelp">說明</button>
     </div>
     <div class="pane" data-pane="props" id="props"></div>
     <div class="pane" data-pane="env" hidden>
-      <h2>天氣與室外</h2>
-      <div class="fld"><label for="gW">室外風速 m/s</label><input type="number" id="gW" step="0.5" min="0" max="10"></div>
-      <div class="fld"><label for="gD">風從哪吹來</label><select id="gD"></select></div>
-      <div class="fld"><label for="gN">平面圖上方朝</label><select id="gN"></select></div>
-      <div class="fld"><label for="gPM">室外 PM2.5</label><input type="number" id="gPM" step="1" min="0"></div>
-      <div class="fld"><label for="gCO">室外 CO₂ ppm</label><input type="number" id="gCO" step="10" min="350"></div>
-      <div class="fld"><label for="gH">天花板高 m</label><input type="number" id="gH" step="0.1" min="2.2" max="4"></div>
-      <h2 style="margin-top:14px">四周環境</h2>
+      <h2 data-t="hWeather">天氣與室外</h2>
+      <div class="fld"><label for="gW" data-t="lW">室外風速 m/s</label><input type="number" id="gW" step="0.5" min="0" max="10"></div>
+      <div class="fld"><label for="gD" data-t="lD">風從哪吹來</label><select id="gD"></select></div>
+      <div class="fld"><label for="gN" data-t="lN">平面圖上方朝</label><select id="gN"></select></div>
+      <div class="fld"><label for="gPM" data-t="lPM">室外 PM2.5</label><input type="number" id="gPM" step="1" min="0"></div>
+      <div class="fld"><label for="gCO" data-t="lCO">室外 CO₂ ppm</label><input type="number" id="gCO" step="10" min="350"></div>
+      <div class="fld"><label for="gH" data-t="lH">天花板高 m</label><input type="number" id="gH" step="0.1" min="2.2" max="4"></div>
+      <h2 style="margin-top:14px" data-t="hAround">四周環境</h2>
       <div id="sides"></div>
-      <p class="note">巷道依「對面樓高 ÷ 巷寬」折減風壓；封閉防火巷幾乎無風、污染散不掉；鄰棟共壁視為封死。具體的油煙、燒金紙等請用左側「外部污染源」放在屋外。</p>
-      <h2 style="margin-top:14px">門窗一次切換</h2>
-      <div class="row"><button class="btn" id="doorsC">門全關</button><button class="btn" id="doorsO">門全開</button><button class="btn" id="winC">窗全關</button><button class="btn" id="winO">窗開一半</button></div>
+      <p class="note" data-t="aroundNote">巷道依「對面樓高 ÷ 巷寬」折減風壓；封閉防火巷幾乎無風、污染散不掉；鄰棟共壁視為封死。具體的油煙、燒金紙等請用左側「外部污染源」放在屋外。</p>
+      <h2 style="margin-top:14px" data-t="hAll">門窗一次切換</h2>
+      <div class="row"><button class="btn" id="doorsC" data-t="doorsC">門全關</button><button class="btn" id="doorsO" data-t="doorsO">門全開</button><button class="btn" id="winC" data-t="winC">窗全關</button><button class="btn" id="winO" data-t="winO">窗開一半</button></div>
     </div>
     <div class="pane" data-pane="file" hidden>
-      <h2>我的格局</h2>
-      <div class="row"><input type="text" id="psName" placeholder="例如：我家、爸媽家" style="flex:1 1 10em" aria-label="格局名稱"><button class="btn pri" id="psSave">存成新格局</button></div>
+      <h2 data-t="hMine">我的格局</h2>
+      <div class="row"><input type="text" id="psName" placeholder="例如：我家、爸媽家" data-t-ph="psPh" style="flex:1 1 10em" aria-label="格局名稱" data-t-aria="psAria"><button class="btn pri" id="psSave" data-t="psSave">存成新格局</button></div>
       <div id="psList" style="margin-top:8px"></div>
-      <p class="note">只存在這台電腦的這個瀏覽器裡，不會上傳。清除瀏覽器資料會一併刪掉，重要的格局請「複製備份」貼到記事本保存。</p>
-      <details style="margin-top:8px"><summary style="cursor:pointer">備份與匯入</summary>
-        <div class="row" style="margin:8px 0"><button class="btn" id="psCopy">複製全部格局（文字）</button><label class="btn" style="display:inline-flex;align-items:center">選擇備份檔<input type="file" id="psFile" accept=".json,.txt,application/json,text/plain" hidden></label></div>
-        <textarea id="psText" rows="4" style="width:100%;font-size:14px;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:8px" placeholder="把備份文字貼在這裡，再按「匯入」"></textarea>
-        <div class="row" style="margin-top:6px"><button class="btn" id="psImport">匯入</button></div>
+      <p class="note" data-t="psNote">只存在這台電腦的這個瀏覽器裡，不會上傳。清除瀏覽器資料會一併刪掉，重要的格局請「複製備份」貼到記事本保存。</p>
+      <details style="margin-top:8px"><summary style="cursor:pointer" data-t="bkSum">備份與匯入</summary>
+        <div class="row" style="margin:8px 0"><button class="btn" id="psCopy" data-t="psCopy">複製全部格局（文字）</button><label class="btn" style="display:inline-flex;align-items:center"><span data-t="psFileL">選擇備份檔</span><input type="file" id="psFile" accept=".json,.txt,application/json,text/plain" hidden></label></div>
+        <textarea id="psText" rows="4" style="width:100%;font-size:14px;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:8px" placeholder="把備份文字貼在這裡，再按「匯入」" data-t-ph="psTextPh"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn" id="psImport" data-t="psImport">匯入</button></div>
       </details>
-      <h2 style="margin-top:16px">畫布</h2>
-      <div class="fld"><label for="cW">寬 m</label><input type="number" id="cW" step="0.5" min="10" max="60"></div>
-      <div class="fld"><label for="cH">深 m</label><input type="number" id="cH" step="0.5" min="7" max="60"></div>
-      <div class="row" style="margin-bottom:6px"><button class="btn" data-sh="-1,0" aria-label="整體左移">←</button><button class="btn" data-sh="0,-1" aria-label="整體上移">↑</button><button class="btn" data-sh="0,1" aria-label="整體下移">↓</button><button class="btn" data-sh="1,0" aria-label="整體右移">→</button><button class="btn" id="center">置中</button></div>
-      <p class="note">箭頭每按一次整體移動 0.5 m；碰到右邊或下邊會自動加大畫布。移動後濃度會重設。</p>
+      <h2 style="margin-top:16px" data-t="hCanvas">畫布</h2>
+      <div class="fld"><label for="cW" data-t="lcW">寬 m</label><input type="number" id="cW" step="0.5" min="10" max="60"></div>
+      <div class="fld"><label for="cH" data-t="lcH">深 m</label><input type="number" id="cH" step="0.5" min="7" max="60"></div>
+      <div class="row" style="margin-bottom:6px"><button class="btn" data-sh="-1,0" aria-label="整體左移" data-t-aria="shm1_0">←</button><button class="btn" data-sh="0,-1" aria-label="整體上移" data-t-aria="sh0_m1">↑</button><button class="btn" data-sh="0,1" aria-label="整體下移" data-t-aria="sh0_1">↓</button><button class="btn" data-sh="1,0" aria-label="整體右移" data-t-aria="sh1_0">→</button><button class="btn" id="center" data-t="center">置中</button></div>
+      <p class="note" data-t="shNote">箭頭每按一次整體移動 0.5 m；碰到右邊或下邊會自動加大畫布。移動後濃度會重設。</p>
     </div>
     <div class="pane" data-pane="help" hidden>
-      <h2>怎麼用</h2>
-      <ol>
+      <h2 data-t="hHow">怎麼用</h2>
+      <ol data-t="howList">
         <li>選「畫房間」，挑類型後在格點上拖出長方形（每格 0.5 m），點房間可輸入精確尺寸。</li>
         <li>選「門／窗／開口」，沿房間邊線拖曳。點選窗可設開啟比例、窗台高、窗高。</li>
         <li>到「環境」分頁設定巷道、防火巷、樓梯間等四周條件。</li>
@@ -194,8 +199,8 @@ th{font-weight:500;color:var(--mute)}
         <li>按「存成比較基準」，再加設備或改門窗，看平面圖下方表格怎麼變。</li>
         <li>小技巧：關窗時抽油煙機會「抽不動」；新風機的進氣口朝向防火巷，煮飯時段會把油煙吸進來。</li>
       </ol>
-      <h2 style="margin-top:14px">模型假設與限制</h2>
-      <ul>
+      <h2 style="margin-top:14px" data-t="hModel">模型假設與限制</h2>
+      <ul data-t="modelList">
         <li>壓力：每個房間一個壓力（多區模型，概念同 NIST CONTAM），門窗用孔口公式，風壓依朝向與巷道遮蔽折減，風扇用線性風扇曲線。</li>
         <li>房內流場：2D 位勢流，看得出新鮮空氣走捷徑、角落停滯，不含噴流與渦流。</li>
         <li>濃度：上風差分傳輸加紊流混合；門窗另有雙向交換量（代表溫差對流）。</li>
@@ -210,21 +215,132 @@ th{font-weight:500;color:var(--mute)}
 <div class="toast" id="toast"></div>
 
 <div class="share">
-  <span class="lbl">覺得好用？分享給同學</span>
-  <button class="btn" id="copyLink" type="button">複製連結</button>
+  <span class="lbl" data-t="shareLbl">覺得好用？分享給同學</span>
+  <button class="btn" id="copyLink" type="button" data-t="copyLink">複製連結</button>
   <a id="shLine" href="#" target="_blank" rel="noopener">LINE</a>
   <a id="shFb" href="#" target="_blank" rel="noopener">Facebook</a>
 </div>
 
 <footer class="sitefoot">
-  <p>製作日期：2026-12-07 · 最後更新：2026-12-12（v1.0）· <a href="../../">更多 3D 教學小工具</a></p>
+  <p data-t="dates">製作日期：2026-12-07 · 最後更新：2026-12-13（v1.1）· <a href="../../">更多 3D 教學小工具</a></p>
   <details>
-    <summary>更新紀錄</summary>
+    <summary data-t="changelog">更新紀錄</summary>
     <ul>
-      <li>v1.0（2026-12-12）：放上網站。格點畫房間、門窗與開口，新風機、全熱交換器、排風扇、抽油煙機、清淨機，室內外污染源，CO₂ / PM2.5 / TVOC / 空氣齡四種圖層，比較基準，格局存在自己的瀏覽器。第一次打開會載入兩房公寓範例。</li>
+      <li data-t="cl11">v1.1（2026-12-13）：加上中 / EN 切換（第一次照瀏覽器語言，之後記住選擇，和網站其他工具共用）。</li>
+      <li data-t="cl10">v1.0（2026-12-12）：放上網站。格點畫房間、門窗與開口，新風機、全熱交換器、排風扇、抽油煙機、清淨機，室內外污染源，CO₂ / PM2.5 / TVOC / 空氣齡四種圖層，比較基準，格局存在自己的瀏覽器。第一次打開會載入兩房公寓範例。</li>
     </ul>
   </details>
 </footer>
+
+<script id="i18n">
+{
+  // 中 / EN 切換：第一次照瀏覽器語言，之後記住選擇（同網站的工具共用）
+  const KEY = 'aniki-tools-lang';
+  let lang = null; try { lang = localStorage.getItem(KEY); } catch { }
+  if (lang !== 'zh' && lang !== 'en') lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+  const EN = {
+      "title": "Home Airflow Planner",
+      "h1": "Home Airflow Planner",
+      "sub": "Draw your floor plan, add a fresh-air unit or an air purifier, and see how air moves and which room gets stuffy. A simplified teaching model: good for comparing options, not for engineering checks.",
+      "sp1": "1 min / s",
+      "sp2": "5 min / s",
+      "sp3": "15 min / s",
+      "sp4": "1 h / s",
+      "speedAria": "Simulation speed",
+      "ff1": "Skip 1 hour",
+      "ff8": "Skip 8 hours",
+      "reset": "Reset levels",
+      "railAria": "Tools",
+      "hLayout": "Layout",
+      "ic_select": "S",
+      "t_select": "Select / move",
+      "ic_room": "R",
+      "t_room": "Draw room",
+      "ic_door": "D",
+      "t_door": "Door",
+      "ic_window": "W",
+      "t_window": "Window",
+      "ic_arch": "O",
+      "t_arch": "Opening",
+      "ic_erase": "X",
+      "t_erase": "Delete",
+      "rtypeAria": "Room type",
+      "hDev": "Devices",
+      "hSrc": "Indoor sources",
+      "hExt": "Outdoor sources (place outside)",
+      "arrows": "Flow arrows",
+      "undo": "Undo",
+      "sample": "Load example",
+      "clear": "Clear",
+      "whole": "Whole home",
+      "saveBase": "Save as baseline",
+      "clrBase": "Clear baseline",
+      "baseNote": "After saving a baseline, change devices, doors or windows: the table shows before (small) → after.",
+      "tabProps": "Properties",
+      "tabEnv": "Surroundings",
+      "tabFile": "Canvas & saves",
+      "tabHelp": "Help",
+      "hWeather": "Weather and outdoors",
+      "lW": "Wind speed m/s",
+      "lD": "Wind from",
+      "lN": "Plan top faces",
+      "lPM": "Outdoor PM2.5",
+      "lCO": "Outdoor CO₂ ppm",
+      "lH": "Ceiling height m",
+      "lcW": "Width m",
+      "lcH": "Depth m",
+      "hAround": "Around the home",
+      "aroundNote": "Lanes cut wind pressure by opposite building height ÷ lane width. An enclosed fire lane gets almost no wind, so pollution lingers. A shared wall with the next building counts as sealed. Put specific sources such as cooking fumes or burning joss paper outside with the Outdoor sources tools on the left.",
+      "hAll": "All doors and windows",
+      "doorsC": "Close doors",
+      "doorsO": "Open doors",
+      "winC": "Close windows",
+      "winO": "Windows half open",
+      "hMine": "My layouts",
+      "psPh": "e.g. My home, Parents' home",
+      "psAria": "Layout name",
+      "psSave": "Save as new layout",
+      "psNote": "Saved only in this browser on this computer, never uploaded. Clearing browser data deletes them too, so copy a backup of important layouts into a text file.",
+      "bkSum": "Backup and import",
+      "psCopy": "Copy all layouts (text)",
+      "psFileL": "Choose backup file",
+      "psTextPh": "Paste backup text here, then press Import",
+      "psImport": "Import",
+      "hCanvas": "Canvas",
+      "shm1_0": "Move all left",
+      "sh0_m1": "Move all up",
+      "sh0_1": "Move all down",
+      "sh1_0": "Move all right",
+      "center": "Center",
+      "shNote": "Each arrow press moves everything 0.5 m, and the canvas grows when you reach the right or bottom edge. Moving resets the levels.",
+      "hHow": "How to use",
+      "howList": "\n        <li>Pick “Draw room”, choose a type, then drag a rectangle on the grid (each cell is 0.5 m). Click a room to type exact sizes.</li>\n        <li>Pick “Door”, “Window” or “Opening” and drag along a room edge. Click a window to set how far it opens, its sill height and its height.</li>\n        <li>In the “Surroundings” tab, set what is around the home: lanes, fire lanes, stairwells.</li>\n        <li>Add indoor sources (people, gas stove, new furniture) and outdoor sources outside the home (a neighbour's kitchen vent, burning joss paper, restaurant exhaust). Outdoor sources can have emission hours.</li>\n        <li>Press “Save as baseline”, then add devices or change doors and windows, and watch the table under the plan change.</li>\n        <li>Tip: with the windows shut, a range hood can't pull air. A fresh-air unit whose intake faces a fire lane draws in cooking fumes at mealtimes.</li>\n      ",
+      "hModel": "Model assumptions and limits",
+      "modelList": "\n        <li>Pressure: one pressure per room (a multizone model, the same idea as NIST CONTAM). Doors and windows use the orifice equation, wind pressure is reduced by orientation and lane shelter, and fans use a linear fan curve.</li>\n        <li>Flow inside rooms: 2D potential flow. It shows fresh air taking shortcuts and stagnant corners, but not jets or eddies.</li>\n        <li>Concentration: upwind advection plus turbulent mixing. Doors and windows also get a two-way exchange (standing in for temperature-driven flow).</li>\n        <li>Outdoor sources: the outdoor flow field is not simulated. The added level outside each opening is estimated as emission ÷ dilution airflow × distance falloff, and is cut sharply for sources on the other side of the building.</li>\n        <li>CO₂ about 18 L/h per person; gas stove CO₂ about 0.14 m³/h; PM2.5 settling 0.2/h; TVOC converted to ppm as toluene.</li>\n        <li>Reference values follow Taiwan's indoor air quality standards: CO₂ 1000 ppm (8 h), PM2.5 35 µg/m³ (24 h), TVOC 0.56 ppm (1 h). An air age of 60 min is about one air change per hour.</li>\n        <li>Temperature, humidity, stack effect and vertical layering are not included. Use it for trends and comparisons; absolute values need real measurements to calibrate.</li>\n      ",
+      "shareLbl": "Useful? Share it",
+      "copyLink": "Copy link",
+      "dates": "Made: 2026-12-07 · Last updated: 2026-12-13 (v1.1) · <a href=\"../../\">More tiny teaching tools</a>",
+      "changelog": "Changelog",
+      "cl11": "v1.1 (2026-12-13): added the 中 / EN switch (follows your browser language the first time, then remembers your choice across the site).",
+      "cl10": "v1.0 (2026-12-12): put on the site. Draw rooms, doors, windows and openings on a grid; fresh-air unit, ERV, exhaust fan, range hood and air purifier; indoor and outdoor pollution sources; CO₂ / PM2.5 / TVOC / air age layers; baseline comparison; layouts saved in your own browser. Opens with a two-bedroom example apartment the first time."
+  };
+  const ZH = {}, subs = [];
+  globalThis.L = (zh, en) => lang === 'en' ? en : zh;
+  globalThis.onLang = fn => { subs.push(fn); };
+  const apply = () => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+    document.querySelectorAll('[data-t]').forEach(el => { const k = el.dataset.t; if (!(k in ZH)) ZH[k] = el.innerHTML; el.innerHTML = lang === 'en' && k in EN ? EN[k] : ZH[k]; });
+    document.querySelectorAll('[data-t-aria]').forEach(el => { const k = el.dataset.tAria, z = 'aria:' + k; if (!(z in ZH)) ZH[z] = el.getAttribute('aria-label'); el.setAttribute('aria-label', lang === 'en' && k in EN ? EN[k] : ZH[z]); });
+    document.querySelectorAll('[data-t-ph]').forEach(el => { const k = el.dataset.tPh, z = 'ph:' + k; if (!(z in ZH)) ZH[z] = el.getAttribute('placeholder'); el.setAttribute('placeholder', lang === 'en' && k in EN ? EN[k] : ZH[z]); });
+    document.querySelectorAll('#langBtn [data-l]').forEach(s => s.classList.toggle('on', s.dataset.l === lang));
+    subs.forEach(fn => { try { fn(lang); } catch (e) { console.warn(e); } });
+  };
+  const btn = document.getElementById('langBtn');
+  if (btn) btn.addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; try { localStorage.setItem(KEY, lang); } catch { } apply(); });
+  globalThis.applyLang = apply;
+  apply();
+}
+</script>
 
 <script>
 {
@@ -234,7 +350,7 @@ th{font-weight:500;color:var(--mute)}
   document.getElementById('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
   const say = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); };
   document.getElementById('copyLink').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText('居家空氣流動規劃器 ' + shareUrl); say('連結已複製'); }
+    try { await navigator.clipboard.writeText(L('居家空氣流動規劃器', 'Home Airflow Planner') + ' ' + shareUrl); say(L('連結已複製', 'Link copied')); }
     catch { say(shareUrl); }
   });
 }
@@ -245,6 +361,16 @@ th{font-weight:500;color:var(--mute)}
 let GW=40,GH=28,N=GW*GH;
 const DX=0.5,RHO=1.2,KO=0.6*Math.sqrt(2/RHO),EPS=0.01,DIN=0.03,KDEP=0.2/3600;
 const $=s=>document.querySelector(s);
+// 英文名稱：資料裡存的仍是中文值（房間類型、設備代號），只換顯示文字
+const SPEC_EN={fresh:['Fresh-air unit','FA'],erv:['Wall-mounted ERV','EV'],exhaust:['Exhaust fan','EF'],hood:['Range hood','RH'],purifier:['Air purifier','AP'],person:['Person','Pe'],stove:['Gas stove','St'],furniture:['New furniture / renovation','V'],
+  nbhood:["Neighbour's kitchen vent",'Ck'],joss:['Burning joss paper','Jo'],rest:['Restaurant exhaust','Rs'],traffic:['Scooter / car exhaust','Tr'],xcustom:['Custom outdoor source','Ex']};
+const spN=t=>L(SPEC[t].n,SPEC_EN[t][0]),spI=t=>L(SPEC[t].ic,SPEC_EN[t][1]);
+const SCH_EN={all:'All day',meal:'Meal times 11–13, 17:30–20',biz:'Restaurant hours 10:30–14, 16:30–21',rush:'Rush hours 7–9, 17–19',custom:'Custom hours'};
+const RT_EN={'客廳':'Living room','餐廳':'Dining room','廚房':'Kitchen','主臥':'Master bedroom','臥室':'Bedroom','浴室':'Bathroom','走廊':'Hallway','陽台':'Balcony','書房':'Study','其他':'Other'};
+const rtL=t=>L(t,RT_EN[t]||t);
+const SIDE_EN={open:['Open (road, open ground)','Open'],lane:['Lane (set width and opposite height)','Lane'],firelane:['Enclosed fire lane','Enclosed fire lane'],stair:['Stairwell','Stairwell'],party:['Shared wall with next building','Shared wall']};
+const SIDES_EN={t:'Top',b:'Bottom',l:'Left',r:'Right'};
+const DIRS_EN=['North','Northeast','East','Southeast','South','Southwest','West','Northwest'];
 const SPEC={
   fresh:{n:'新風機',ic:'新',col:'#1d5fc0',d:{q:150,pmax:150,price:25000,filt:0.9}},
   erv:{n:'壁掛全熱交換器',ic:'換',col:'#0f8f7e',d:{q:150,price:32000,filt:0.9}},
@@ -265,9 +391,10 @@ const SCH={all:['全天',[[0,24]]],meal:['用餐時段 11–13、17:30–20',[[1
 function extOn(it,h){if(!it.on)return false;const sc=SCH[it.sch]||SCH.all;const win=sc[1]||[[it.h0,it.h1]];return win.some(([a,b])=>a<=b?h>=a&&h<b:h>=a||h<b);}
 const DEV=['fresh','erv','exhaust','hood','purifier'],SRCS=['person','stove','furniture'];
 const RT=['客廳','餐廳','廚房','主臥','臥室','浴室','走廊','陽台','書房','其他'];
-const LY={co2:{n:'CO₂',u:'ppm',s:0,k:1,thr:1000,f:v=>v.toFixed(0)},pm:{n:'PM2.5',u:'µg/m³',s:1,k:1,thr:35,f:v=>v.toFixed(1)},tvoc:{n:'TVOC',u:'ppm',s:2,k:1/3.77,thr:0.56,f:v=>v.toFixed(2)},age:{n:'空氣齡',u:'分',s:3,k:1/60,thr:60,f:v=>v<1000?v.toFixed(0):'999+'}};
+const LY={co2:{n:'CO₂',u:'ppm',s:0,k:1,thr:1000,f:v=>v.toFixed(0)},pm:{n:'PM2.5',u:'µg/m³',s:1,k:1,thr:35,f:v=>v.toFixed(1)},tvoc:{n:'TVOC',u:'ppm',s:2,k:1/3.77,thr:0.56,f:v=>v.toFixed(2)},age:{n:'空氣齡',nE:'Air age',u:'分',uE:'min',s:3,k:1/60,thr:60,f:v=>v<1000?v.toFixed(0):'999+'}};
 const DIRS=[['北',0],['東北',45],['東',90],['東南',135],['南',180],['西南',225],['西',270],['西北',315]];
 const ST=[[0,[47,111,191]],[0.55,[52,163,112]],[0.85,[226,193,60]],[1.15,[234,128,52]],[1.7,[199,48,48]],[3,[110,22,32]]];
+const lyN=l=>L(l.n,l.nE||l.n),lyU=l=>L(l.u,l.uE||l.u);
 function heat(t,a=1){t=Math.max(0,t);let i=0;while(i<ST.length-2&&t>ST[i+1][0])i++;const[t0,c0]=ST[i],[t1,c1]=ST[i+1];const u=Math.min(1,(t-t0)/(t1-t0));return`rgba(${c0.map((v,k)=>Math.round(v+(c1[k]-v)*u)).join(',')},${a})`;}
 
 let S,last,undo=[],sel=null,tool='select',rtype='臥室',layer='co2',arrows=true,running=true,speed=300,busy=false,baseline=null;
@@ -281,7 +408,7 @@ function fix(s){s.gw=s.gw||40;s.gh=s.gh||28;s.north=s.north||0;s.sides=Object.as
   s.lanes=s.lanes||{};for(const k of'tblr'){s.lanes[k]=Object.assign({w:9,f:4},s.lanes[k]);const t=s.sides[k];if(t==='street'||t==='narrow'){s.sides[k]='lane';s.lanes[k].w=t==='street'?9:3;}if(!SIDE[s.sides[k]])s.sides[k]='open';}return s;}
 function laneR(k){const L=S.lanes[k];return L.f*3/Math.max(0.5,L.w);}
 function sideWf(k){const t=S.sides[k];if(t==='lane')return 1/(1+(laneR(k)/0.8)**2);return(SIDE[t]||SIDE.open).wf;}
-function sideName(k){const t=S.sides[k];if(t==='lane'){const L=S.lanes[k];return`巷道 ${L.w} m／對面 ${L.f} 樓`;}return(SIDE[t]||SIDE.open).n.replace(/（.*）/,'');}
+function sideName(k){const t=S.sides[k];if(t==='lane'){const ln=S.lanes[k];return L(`巷道 ${ln.w} m／對面 ${ln.f} 樓`,`Lane ${ln.w} m / ${ln.f} floors opposite`);}return L((SIDE[t]||SIDE.open).n.replace(/（.*）/,''),(SIDE_EN[t]||SIDE_EN.open)[1]);}
 let extKey='',sideEx=[[0,0],[0,0],[0,0],[0,0]];
 function updOut(){const h=(simT%86400)/3600;
   const ex=S.items.filter(it=>SPEC[it.t].ext&&it._c>=0);const key=ex.map(it=>extOn(it,h)?1:0).join('');
@@ -295,7 +422,7 @@ function sample(){let id=1;
   const O=(k,o,line,a,b,e={})=>Object.assign({id:id++,k,o,line,a,b,open:k==='window'?0:true,sill:1,hgt:1.2},e);
   const I=(t,x,y,e={})=>Object.assign({id:id++,t,x,y,on:true},SPEC[t].d,e);
   const s={H:2.8,wind:2,dir:45,outPM:20,outCO2:420,
-    rooms:[R('陽台','陽台',3,2,10,3),R('客廳','客廳',3,5,10,9),R('餐廳','餐廳',13,5,6,6),R('廚房','廚房',19,5,5,6),R('走廊','走廊',13,11,11,3),R('主臥','主臥',3,14,8,8),R('浴室','浴室',11,14,4,5),R('次臥','臥室',15,14,9,8)],
+    rooms:[R(rtL('陽台'),'陽台',3,2,10,3),R(rtL('客廳'),'客廳',3,5,10,9),R(rtL('餐廳'),'餐廳',13,5,6,6),R(rtL('廚房'),'廚房',19,5,5,6),R(rtL('走廊'),'走廊',13,11,11,3),R(rtL('主臥'),'主臥',3,14,8,8),R(rtL('浴室'),'浴室',11,14,4,5),R(L('次臥','Bedroom 2'),'臥室',15,14,9,8)],
     ops:[O('door','h',5,4,11,{open:false}),O('window','h',2,3,13,{open:1,sill:1,hgt:1.8}),O('arch','v',13,6,11),O('arch','v',13,11,14),O('door','v',19,8,10),
       O('window','h',5,14,18),O('window','h',5,20,23,{open:0.2}),O('door','h',14,9,11,{open:false}),O('door','h',14,13,15,{open:false}),O('door','h',14,16,18,{open:false}),
       O('door','v',24,11,13,{open:false}),O('window','h',22,4,8),O('window','h',22,17,21),O('window','h',19,12,14,{sill:1.6,hgt:0.6})],
@@ -457,16 +584,16 @@ function draw(){
   const cnt={};
   for(const it of S.items){const key=it.x+','+it.y,o=cnt[key]=(cnt[key]||0)+1,sp=SPEC[it.t],cx=(it.x+.5)*c+(o-1)*c*0.3,cy=(it.y+.5)*c-(o-1)*c*0.3,r=c*0.44;
     g.beginPath();if(sp.ext)g.rect(cx-r,cy-r,2*r,2*r);else g.arc(cx,cy,r,0,7);g.fillStyle=it.on?sp.col:'#8c969f';g.fill();g.lineWidth=sel&&sel.id===it.id?3:1.5;g.strokeStyle=sel&&sel.id===it.id?col.acc:col.paper;g.stroke();
-    g.fillStyle='#fff';g.font=`700 ${Math.max(10,c*0.46)}px "Noto Sans TC",sans-serif`;g.fillText(it.t==='person'&&it.rate>1?it.rate:sp.ic,cx,cy+1);}
+    g.fillStyle='#fff';g.font=`700 ${Math.max(10,c*0.46)}px "Noto Sans TC",sans-serif`;g.fillText(it.t==='person'&&it.rate>1?it.rate:spI(it.t),cx,cy+1);}
   {const R0=24,cx=R0+34,cy=R0+30;g.save();g.translate(cx,cy);g.beginPath();g.arc(0,0,R0,0,7);g.fillStyle=col.paper;g.fill();g.strokeStyle=col.line;g.lineWidth=1.5;g.stroke();
     g.save();g.rotate(S.north*-Math.PI/180);g.beginPath();g.moveTo(0,-R0+4);g.lineTo(6,0);g.lineTo(-6,0);g.closePath();g.fillStyle='#c8312f';g.fill();g.beginPath();g.moveTo(0,R0-4);g.lineTo(6,0);g.lineTo(-6,0);g.closePath();g.fillStyle=col.mute;g.fill();
-    g.fillStyle=col.ink;g.font='700 12px "Noto Sans TC",sans-serif';g.fillText('北',0,-R0-9);g.restore();
+    g.fillStyle=col.ink;g.font='700 12px "Noto Sans TC",sans-serif';g.fillText(L('北','N'),0,-R0-9);g.restore();
     if(S.wind>0){const a=(S.dir-S.north)*Math.PI/180,sx=Math.sin(a),sy=-Math.cos(a),x0=sx*(R0+14),y0=sy*(R0+14),x1=sx*(R0-14),y1=sy*(R0-14);
       g.strokeStyle=col.blue;g.lineWidth=2.5;ln(x0,y0,x1,y1);const ux=-sx,uy=-sy;for(const k of[0.5,-0.5]){const cs=Math.cos(k),sn=Math.sin(k);ln(x1,y1,x1-7*(ux*cs-uy*sn),y1-7*(uy*cs+ux*sn));}}
     g.restore();
     g.font='500 12px "Noto Sans TC",sans-serif';g.fillStyle=col.mute;const nm=sideName;
-    g.fillText('上方：'+nm('t'),GW*c/2,10);g.fillText('下方：'+nm('b'),GW*c/2,GH*c-10);
-    g.save();g.translate(10,GH*c/2);g.rotate(-Math.PI/2);g.fillText('左側：'+nm('l'),0,0);g.restore();g.save();g.translate(GW*c-10,GH*c/2);g.rotate(Math.PI/2);g.fillText('右側：'+nm('r'),0,0);g.restore();}
+    g.fillText(L('上方：','Top: ')+nm('t'),GW*c/2,10);g.fillText(L('下方：','Bottom: ')+nm('b'),GW*c/2,GH*c-10);
+    g.save();g.translate(10,GH*c/2);g.rotate(-Math.PI/2);g.fillText(L('左側：','Left: ')+nm('l'),0,0);g.restore();g.save();g.translate(GW*c-10,GH*c/2);g.rotate(Math.PI/2);g.fillText(L('右側：','Right: ')+nm('r'),0,0);g.restore();}
   if(drag&&drag.kind==='room'){const x=Math.min(drag.i0,drag.i1),y=Math.min(drag.j0,drag.j1),w=Math.abs(drag.i1-drag.i0)+1,h=Math.abs(drag.j1-drag.j0)+1;
     g.setLineDash([6,4]);g.strokeStyle=col.acc;g.lineWidth=2;g.strokeRect(x*c,y*c,w*c,h*c);g.setLineDash([]);g.fillStyle=col.acc;g.font='700 14px "Noto Sans TC",sans-serif';g.fillText(`${(w*DX).toFixed(1)} × ${(h*DX).toFixed(1)} m`,(x+w/2)*c,(y+h/2)*c);}
   if(drag&&drag.kind==='op'){const a=Math.min(drag.k0,drag.k1),b=Math.max(drag.k0,drag.k1)+1;g.strokeStyle=col.acc;g.lineWidth=6;
@@ -487,7 +614,7 @@ cv.addEventListener('pointerdown',e=>{const[x,y]=gp(e),i=Math.floor(x),j=Math.fl
   else if(tool==='door'||tool==='window'||tool==='arch'){const lx=Math.round(x),ly=Math.round(y);
     drag=Math.abs(x-lx)<Math.abs(y-ly)?{kind:'op',o:'v',line:lx,k0:j,k1:j}:{kind:'op',o:'h',line:ly,k0:i,k1:i};}
   else if(tool==='erase'){const o=hitItem(x,y)||hitOp(x,y)||hitRoom(x,y);if(o){del(o);}}
-  else if(SPEC[tool]){const ex=!!SPEC[tool].ext,ib=i>=0&&j>=0&&i<GW&&j<GH;if(!ib||(ex?owner[j*GW+i]>=0:owner[j*GW+i]<0)){toast(ex?'外部污染源要放在房子外面':'設備和污染源要放在房間裡');return;}
+  else if(SPEC[tool]){const ex=!!SPEC[tool].ext,ib=i>=0&&j>=0&&i<GW&&j<GH;if(!ib||(ex?owner[j*GW+i]>=0:owner[j*GW+i]<0)){toast(ex?L('外部污染源要放在房子外面','Outdoor sources go outside the home'):L('設備和污染源要放在房間裡','Devices and sources go inside a room'));return;}
     const it=Object.assign({id:S.nid++,t:tool,x:i,y:j,on:true},SPEC[tool].d);S.items.push(it);sel={id:it.id};commit();showTab('props');}});
 cv.addEventListener('pointermove',e=>{const[x,y]=gp(e),i=Math.floor(x),j=Math.floor(y);hover=[i,j];status(i,j);if(!drag)return;
   if(drag.kind==='room'){drag.i1=Math.max(0,Math.min(GW-1,i));drag.j1=Math.max(0,Math.min(GH-1,j));}
@@ -495,52 +622,52 @@ cv.addEventListener('pointermove',e=>{const[x,y]=gp(e),i=Math.floor(x),j=Math.fl
   else if(drag.kind==='move'&&(i!==drag.it.x||j!==drag.it.y)&&i>=0&&j>=0&&i<GW&&j<GH&&(SPEC[drag.it.t].ext?owner[j*GW+i]<0:owner[j*GW+i]>=0)){if(!drag.moved){undo.push(last);drag.moved=true;}drag.it.x=i;drag.it.y=j;rebuild();}});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
   if(d.kind==='room'){const x=Math.min(d.i0,d.i1),y=Math.min(d.j0,d.j1),w=Math.abs(d.i1-d.i0)+1,h=Math.abs(d.j1-d.j0)+1;
-    if(w*h<2){toast('拖曳出房間範圍');return;}const n=S.rooms.filter(r=>r.type===rtype).length;
-    const r={id:S.nid++,name:n?rtype+(n+1):rtype,type:rtype,x,y,w,h};S.rooms.push(r);sel={id:r.id};commit();showTab('props');}
+    if(w*h<2){toast(L('拖曳出房間範圍','Drag out the room outline'));return;}const n=S.rooms.filter(r=>r.type===rtype).length,bn=rtL(rtype);
+    const r={id:S.nid++,name:n?L(bn+(n+1),bn+' '+(n+1)):bn,type:rtype,x,y,w,h};S.rooms.push(r);sel={id:r.id};commit();showTab('props');}
   else if(d.kind==='op'){const a=Math.min(d.k0,d.k1),b=Math.max(d.k0,d.k1)+1;let ok=0;
     for(let k=a;k<b;k++){const[c1,c2]=d.o==='v'?[[d.line-1,k],[d.line,k]]:[[k,d.line-1],[k,d.line]];const o1=own(c1),o2=own(c2);if(o1!==o2&&(o1>=0||o2>=0))ok++;}
-    if(!ok){toast('門窗要沿著房間邊線（牆）拖曳');return;}
+    if(!ok){toast(L('門窗要沿著房間邊線（牆）拖曳','Drag doors and windows along a room edge (wall)'));return;}
     S.ops=S.ops.filter(o=>!(o.o===d.o&&o.line===d.line&&o.a<b&&o.b>a));
     const op={id:S.nid++,k:tool,o:d.o,line:d.line,a,b,open:tool==='window'?0.5:true,sill:1,hgt:1.2};S.ops.push(op);sel={id:op.id};commit();showTab('props');}
   else if(d.kind==='move'&&d.moved){last=strip(S);save();renderProps();renderResults();}});
 cv.addEventListener('pointerleave',()=>{hover=null;});
 function own([i,j]){return i<0||j<0||i>=GW||j>=GH?-1:owner[j*GW+i];}
 function del(o){S.rooms=S.rooms.filter(x=>x!==o);S.ops=S.ops.filter(x=>x!==o);S.items=S.items.filter(x=>x!==o);if(sel&&sel.id===o.id)sel=null;commit();}
-function status(i,j){const el=$('#status');if(i<0||j<0||i>=GW||j>=GH||owner[j*GW+i]<0){el.textContent=`(${(i*DX).toFixed(1)}, ${(j*DX).toFixed(1)}) m　室外`;return;}
+function status(i,j){const el=$('#status');if(i<0||j<0||i>=GW||j>=GH||owner[j*GW+i]<0){el.textContent=`(${(i*DX).toFixed(1)}, ${(j*DX).toFixed(1)}) m　${L('室外','outside')}`;return;}
   const c=j*GW+i,v=k=>C[c*4+LY[k].s]*LY[k].k;
-  el.textContent=`${S.rooms[owner[c]].name}　CO₂ ${LY.co2.f(v('co2'))} ppm　PM2.5 ${LY.pm.f(v('pm'))}　TVOC ${LY.tvoc.f(v('tvoc'))} ppm　空氣齡 ${LY.age.f(v('age'))} 分　風速 ${(Math.hypot(vx[c],vy[c])*100).toFixed(1)} cm/s`;}
+  el.textContent=`${S.rooms[owner[c]].name}　CO₂ ${LY.co2.f(v('co2'))} ppm　PM2.5 ${LY.pm.f(v('pm'))}　TVOC ${LY.tvoc.f(v('tvoc'))} ppm　${L('空氣齡','Air age')} ${LY.age.f(v('age'))} ${L('分','min')}　${L('風速','Air speed')} ${(Math.hypot(vx[c],vy[c])*100).toFixed(1)} cm/s`;}
 
 /* ---------- panels ---------- */
 const fld=(lab,html)=>`<div class="fld"><label>${lab}</label>${html}</div>`;
 const num=(f,v,sc=1,st=1,mn=0)=>`<input type="number" data-f="${f}" data-sc="${sc}" step="${st}" min="${mn}" value="${+(v/sc).toFixed(2)}">`;
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function renderProps(){const o=getSel(),el=$('#props');let h;
-  if(!o){h=`<h2>屬性</h2><p class="note">點選房間、門窗或設備即可編輯。左側選工具後在平面圖上拖曳或點擊；Delete 鍵刪除、Ctrl+Z 復原。</p>`;}
-  else if(o.t){const sp=SPEC[o.t];h=`<h2>${sp.n}</h2>`+fld('啟用',`<input type="checkbox" data-f="on" ${o.on?'checked':''}>`);
-    if(o.q!=null)h+=fld('額定風量 CMH',num('q',o.q,1,10,0));
-    if(o.pmax!=null)h+=fld('最大靜壓 Pa',num('pmax',o.pmax,1,10,5));
-    if(o.filt!=null)h+=fld('PM2.5 濾效 %',num('filt',o.filt,0.01,5,0))+fld('進氣口朝向',`<select data-f="side">${SIDES.map(([k,n])=>`<option value="${k}" ${(o.side||'t')===k?'selected':''}>${n}（${sideName(k)}）</option>`).join('')}</select>`);
+  if(!o){h=`<h2>${L('屬性','Properties')}</h2><p class="note">${L('點選房間、門窗或設備即可編輯。左側選工具後在平面圖上拖曳或點擊；Delete 鍵刪除、Ctrl+Z 復原。','Click a room, door, window or device to edit it. Pick a tool on the left, then drag or click on the plan. Delete removes it, Ctrl+Z undoes.')}</p>`;}
+  else if(o.t){const sp=SPEC[o.t];h=`<h2>${spN(o.t)}</h2>`+fld(L('啟用','On'),`<input type="checkbox" data-f="on" ${o.on?'checked':''}>`);
+    if(o.q!=null)h+=fld(L('額定風量 CMH','Rated flow CMH'),num('q',o.q,1,10,0));
+    if(o.pmax!=null)h+=fld(L('最大靜壓 Pa','Max static pressure Pa'),num('pmax',o.pmax,1,10,5));
+    if(o.filt!=null)h+=fld(L('PM2.5 濾效 %','PM2.5 filter %'),num('filt',o.filt,0.01,5,0))+fld(L('進氣口朝向','Intake faces'),`<select data-f="side">${SIDES.map(([k,n])=>`<option value="${k}" ${(o.side||'t')===k?'selected':''}>${L(n,SIDES_EN[k])}${L('（','(')}${sideName(k)}${L('）',')')}</option>`).join('')}</select>`);
     if(o.cadr!=null)h+=fld('CADR CMH',num('cadr',o.cadr,1,10,0));
-    if(o.t==='person')h+=fld('人數',num('rate',o.rate,1,1,1));
-    if(o.t==='stove')h+=fld('PM2.5 mg/分',num('rate',o.rate,1,0.5,0));
-    if(o.t==='furniture')h+=fld('TVOC mg/時',num('rate',o.rate,1,1,0));
-    if(o.price!=null)h+=fld('預估價格 NT$',num('price',o.price,1,500,0));
-    if(o.t==='fresh'||o.t==='exhaust'||o.t==='hood')h+=`<p class="note">實際風量約 <b>${(o._qa*3600).toFixed(0)} CMH</b>（額定 ${o.q}）。門窗關太緊時，室內壓力會讓風量下降。</p>`;
-    if(o.t==='stove')h+=`<p class="note">勾選「啟用」等於開火。抽油煙機捕集率約 <b>${((o._cap||0)*100).toFixed(0)}%</b>（要放在爐子旁 1 格內）。</p>`;
-    if(sp.ext){h+=fld('PM2.5 mg/分',num('pm',o.pm,1,0.5,0))+fld('TVOC mg/分',num('voc',o.voc,1,0.5,0))+fld('排放時段',`<select data-f="sch">${Object.entries(SCH).map(([k,v])=>`<option value="${k}" ${o.sch===k?'selected':''}>${v[0]}</option>`).join('')}</select>`);
-      if(o.sch==='custom')h+=fld('開始（時）',num('h0',o.h0,1,0.5,0))+fld('結束（時）',num('h1',o.h1,1,0.5,0));
-      const on=o._c>=0&&extOn(o,(simT%86400)/3600);h+=`<p class="note">${o._c<0?'<b>目前放在屋內，不會作用，請移到屋外。</b>':on?'<b>現在正在排放。</b>':'目前不在排放時段。'}距離越近、所在那一側越不通風（防火巷、窄巷），飄進窗戶的濃度越高；在房子另一側的源影響很小。</p>`;}
-    if(o.t==='erv')h+=`<p class="note">送排風等量、不改變室內壓力；新鮮空氣主要在機器附近交換。</p>`;
-    if(o.t==='purifier')h+=`<p class="note">只過濾、不換氣：降 PM2.5 有效，對 CO₂ 沒有幫助。</p>`;}
-  else if(o.k){const len=((o.b-o.a)*DX).toFixed(1);h=`<h2>${{door:'門',window:'窗',arch:'開口'}[o.k]}（寬 ${len} m）</h2>`;
-    if(o.k==='door')h+=fld('開著',`<input type="checkbox" data-f="open" ${o.open?'checked':''}>`)+`<p class="note">關門時只剩門縫約 1 cm 透氣。</p>`;
-    if(o.k==='window')h+=fld('開啟比例 %',num('open',o.open,0.01,10,0))+fld('窗台高 m',num('sill',o.sill,1,0.1,0))+fld('窗高 m',num('hgt',o.hgt,1,0.1,0.1))+`<p class="note">有效開口 = 寬 × 窗高 × 開啟比例；橫拉窗全開約 50%。</p>`;
-    if(o.k==='arch')h+=`<p class="note">無門的通道，高 2.4 m。</p>`;}
+    if(o.t==='person')h+=fld(L('人數','People'),num('rate',o.rate,1,1,1));
+    if(o.t==='stove')h+=fld(L('PM2.5 mg/分','PM2.5 mg/min'),num('rate',o.rate,1,0.5,0));
+    if(o.t==='furniture')h+=fld(L('TVOC mg/時','TVOC mg/h'),num('rate',o.rate,1,1,0));
+    if(o.price!=null)h+=fld(L('預估價格 NT$','Est. price NT$'),num('price',o.price,1,500,0));
+    if(o.t==='fresh'||o.t==='exhaust'||o.t==='hood')h+=L(`<p class="note">實際風量約 <b>${(o._qa*3600).toFixed(0)} CMH</b>（額定 ${o.q}）。門窗關太緊時，室內壓力會讓風量下降。</p>`,`<p class="note">Actual flow about <b>${(o._qa*3600).toFixed(0)} CMH</b> (rated ${o.q}). With doors and windows shut tight, indoor pressure lowers the flow.</p>`);
+    if(o.t==='stove')h+=L(`<p class="note">勾選「啟用」等於開火。抽油煙機捕集率約 <b>${((o._cap||0)*100).toFixed(0)}%</b>（要放在爐子旁 1 格內）。</p>`,`<p class="note">Ticking On means the burner is lit. Range hood capture is about <b>${((o._cap||0)*100).toFixed(0)}%</b> (the hood must be within 1 cell of the stove).</p>`);
+    if(sp.ext){h+=fld(L('PM2.5 mg/分','PM2.5 mg/min'),num('pm',o.pm,1,0.5,0))+fld(L('TVOC mg/分','TVOC mg/min'),num('voc',o.voc,1,0.5,0))+fld(L('排放時段','Emission hours'),`<select data-f="sch">${Object.entries(SCH).map(([k,v])=>`<option value="${k}" ${o.sch===k?'selected':''}>${L(v[0],SCH_EN[k])}</option>`).join('')}</select>`);
+      if(o.sch==='custom')h+=fld(L('開始（時）','Start (h)'),num('h0',o.h0,1,0.5,0))+fld(L('結束（時）','End (h)'),num('h1',o.h1,1,0.5,0));
+      const on=o._c>=0&&extOn(o,(simT%86400)/3600);h+=`<p class="note">${o._c<0?L('<b>目前放在屋內，不會作用，請移到屋外。</b>',"<b>It's inside the home, so it has no effect. Move it outside.</b> "):on?L('<b>現在正在排放。</b>','<b>Emitting now.</b> '):L('目前不在排放時段。','Not in its emission hours now. ')}${L('距離越近、所在那一側越不通風（防火巷、窄巷），飄進窗戶的濃度越高；在房子另一側的源影響很小。','The closer it is, and the less ventilated its side (fire lane, narrow lane), the more drifts in through the windows. Sources on the far side of the building matter little.')}</p>`;}
+    if(o.t==='erv')h+=`<p class="note">${L('送排風等量、不改變室內壓力；新鮮空氣主要在機器附近交換。',"Supply and exhaust are equal, so indoor pressure doesn't change. Fresh air is exchanged mostly near the unit.")}</p>`;
+    if(o.t==='purifier')h+=`<p class="note">${L('只過濾、不換氣：降 PM2.5 有效，對 CO₂ 沒有幫助。','Filters only, no fresh air: it lowers PM2.5 but does nothing for CO₂.')}</p>`;}
+  else if(o.k){const len=((o.b-o.a)*DX).toFixed(1);h=L(`<h2>${{door:'門',window:'窗',arch:'開口'}[o.k]}（寬 ${len} m）</h2>`,`<h2>${{door:'Door',window:'Window',arch:'Opening'}[o.k]} (width ${len} m)</h2>`);
+    if(o.k==='door')h+=fld(L('開著','Open'),`<input type="checkbox" data-f="open" ${o.open?'checked':''}>`)+`<p class="note">${L('關門時只剩門縫約 1 cm 透氣。','A closed door leaves only a gap of about 1 cm.')}</p>`;
+    if(o.k==='window')h+=fld(L('開啟比例 %','Open %'),num('open',o.open,0.01,10,0))+fld(L('窗台高 m','Sill height m'),num('sill',o.sill,1,0.1,0))+fld(L('窗高 m','Window height m'),num('hgt',o.hgt,1,0.1,0.1))+`<p class="note">${L('有效開口 = 寬 × 窗高 × 開啟比例；橫拉窗全開約 50%。','Effective opening = width × window height × open %. A sliding window fully open is about 50%.')}</p>`;
+    if(o.k==='arch')h+=`<p class="note">${L('無門的通道，高 2.4 m。','A doorless passage, 2.4 m high.')}</p>`;}
   else{let n=0,v=[0,0,0,0];for(const c of active)if(S.rooms[owner[c]]===o){n++;for(let s=0;s<4;s++)v[s]+=C[c*4+s];}
-    h=`<h2>${esc(o.name)}</h2>`+fld('名稱',`<input type="text" data-f="name" value="${esc(o.name)}">`)+fld('類型',`<select data-f="type">${RT.map(t=>`<option ${t===o.type?'selected':''}>${t}</option>`).join('')}</select>`)
-      +fld('X 起點 m',num('x',o.x,DX,0.5))+fld('Y 起點 m',num('y',o.y,DX,0.5))+fld('寬 m',num('w',o.w,DX,0.5,0.5))+fld('深 m',num('h',o.h,DX,0.5,0.5))
-      +`<p class="note">面積 ${(n*DX*DX).toFixed(1)} m²（約 ${(n*DX*DX/3.3058).toFixed(1)} 坪），體積 ${(n*V).toFixed(1)} m³。房間重疊時，後畫的蓋過先畫的。</p>`;}
-  if(o)h+=`<div class="row" style="margin-top:8px"><button class="btn" id="delSel">刪除</button></div>`;
+    h=`<h2>${esc(o.name)}</h2>`+fld(L('名稱','Name'),`<input type="text" data-f="name" value="${esc(o.name)}">`)+fld(L('類型','Type'),`<select data-f="type">${RT.map(t=>`<option value="${t}" ${t===o.type?'selected':''}>${rtL(t)}</option>`).join('')}</select>`)
+      +fld(L('X 起點 m','X start m'),num('x',o.x,DX,0.5))+fld(L('Y 起點 m','Y start m'),num('y',o.y,DX,0.5))+fld(L('寬 m','Width m'),num('w',o.w,DX,0.5,0.5))+fld(L('深 m','Depth m'),num('h',o.h,DX,0.5,0.5))
+      +L(`<p class="note">面積 ${(n*DX*DX).toFixed(1)} m²（約 ${(n*DX*DX/3.3058).toFixed(1)} 坪），體積 ${(n*V).toFixed(1)} m³。房間重疊時，後畫的蓋過先畫的。</p>`,`<p class="note">Area ${(n*DX*DX).toFixed(1)} m² (about ${(n*DX*DX/3.3058).toFixed(1)} ping), volume ${(n*V).toFixed(1)} m³. Where rooms overlap, the one drawn later wins.</p>`);}
+  if(o)h+=`<div class="row" style="margin-top:8px"><button class="btn" id="delSel">${L('刪除','Delete')}</button></div>`;
   el.innerHTML=h;
   el.querySelectorAll('[data-f]').forEach(inp=>inp.addEventListener('change',()=>{const t=getSel();if(!t)return;const f=inp.dataset.f;let v;
     if(inp.type==='checkbox')v=inp.checked;else if(inp.type==='number'){v=parseFloat(inp.value);if(isNaN(v))return;v*=parseFloat(inp.dataset.sc);if(['x','y','w','h'].includes(f))v=Math.round(v);if((f==='w'||f==='h')&&v<1)v=1;if(f==='filt'||f==='open')v=Math.min(1,Math.max(0,v));}
@@ -552,76 +679,81 @@ function roomAvgs(){return zones.map(k=>{const r=S.rooms[k];let n=0;const v=[0,0
 function indoorVol(){let n=0;for(const c of active)if(S.rooms[owner[c]].type!=='陽台')n++;return n*V;}
 function cost(){return S.items.filter(it=>DEV.includes(it.t)).reduce((a,it)=>a+(it.price||0),0);}
 function renderResults(){const rows=roomAvgs(),vol=indoorVol(),air=outAir*3600,ach=vol?air/vol:0,ks=['co2','pm','tvoc','age'];
-  const kb=(lab,val,bv)=>`<div><b>${val}</b><span>${lab}${bv!=null?`（基準 ${bv}）`:''}</span></div>`;
-  $('#kpi').innerHTML=kb('室內進氣 CMH',air.toFixed(0),baseline&&baseline.air.toFixed(0))+kb('全戶換氣 次/時',ach.toFixed(2),baseline&&baseline.ach.toFixed(2))+kb('設備費 NT$',cost().toLocaleString(),baseline&&baseline.cost.toLocaleString());
-  $('#res').innerHTML=`<thead><tr><th>房間</th><th>CO₂</th><th>PM2.5</th><th>TVOC</th><th>空氣齡</th></tr></thead><tbody>`+rows.map(r=>{const b=baseline&&baseline.rows[r.id];
+  const kb=(lab,val,bv)=>`<div><b>${val}</b><span>${lab}${bv!=null?L(`（基準 ${bv}）`,` (baseline ${bv})`):''}</span></div>`;
+  $('#kpi').innerHTML=kb(L('室內進氣 CMH','Outdoor air in CMH'),air.toFixed(0),baseline&&baseline.air.toFixed(0))+kb(L('全戶換氣 次/時','Air changes /h'),ach.toFixed(2),baseline&&baseline.ach.toFixed(2))+kb(L('設備費 NT$','Device cost NT$'),cost().toLocaleString(),baseline&&baseline.cost.toLocaleString());
+  $('#res').innerHTML=`<thead><tr><th>${L('房間','Room')}</th><th>CO₂</th><th>PM2.5</th><th>TVOC</th><th>${L('空氣齡','Air age')}</th></tr></thead><tbody>`+rows.map(r=>{const b=baseline&&baseline.rows[r.id];
     return`<tr><td>${esc(r.name)}</td>${ks.map((k,s)=>`<td>${b?`<span class="base">${LY[k].f(b[s])}</span>`:''}<span class="dot" style="background:${heat(r.v[s]/LY[k].thr)}"></span>${LY[k].f(r.v[s])}</td>`).join('')}</tr>`;}).join('')+'</tbody>';
   const t=simT%86400;$('#clk').textContent=`${String(Math.floor(t/3600)).padStart(2,'0')}:${String(Math.floor(t%3600/60)).padStart(2,'0')}`;}
 
-function legend(){const L=LY[layer],stops=[0,.25,.5,.75,1,1.25,1.5,1.75,2].map(t=>heat(t)).join(',');
-  $('#legend').innerHTML=`<span>${L.n}（${L.u}）</span><span>0</span><span class="ramp" style="background:linear-gradient(90deg,${stops})"></span><span>${L.f(L.thr*2)}</span><span>參考上限 ${L.f(L.thr)} ${L.u}　·　藍綠＝良好、黃＝接近上限、紅＝超標</span>`;}
+function legend(){const Ly=LY[layer],stops=[0,.25,.5,.75,1,1.25,1.5,1.75,2].map(t=>heat(t)).join(',');
+  $('#legend').innerHTML=`<span>${lyN(Ly)} (${lyU(Ly)})</span><span>0</span><span class="ramp" style="background:linear-gradient(90deg,${stops})"></span><span>${Ly.f(Ly.thr*2)}</span><span>${L(`參考上限 ${Ly.f(Ly.thr)} ${lyU(Ly)}　·　藍綠＝良好、黃＝接近上限、紅＝超標`,`Reference limit ${Ly.f(Ly.thr)} ${lyU(Ly)} · blue-green = good, yellow = near the limit, red = over`)}</span>`;}
 
 /* ---------- wiring ---------- */
-$('#devtools').innerHTML=DEV.map(t=>`<button class="tb" data-tool="${t}"><span class="ic" style="background:${SPEC[t].col}">${SPEC[t].ic}</span>${SPEC[t].n}</button>`).join('');
-$('#exttools').innerHTML=EXT.map(t=>`<button class="tb" data-tool="${t}"><span class="ic sq" style="background:${SPEC[t].col}">${SPEC[t].ic}</span>${SPEC[t].n}</button>`).join('');
-$('#srctools').innerHTML=SRCS.map(t=>`<button class="tb" data-tool="${t}"><span class="ic" style="background:${SPEC[t].col}">${SPEC[t].ic}</span>${SPEC[t].n}</button>`).join('');
-$('#rtype').innerHTML=RT.map(t=>`<option ${t===rtype?'selected':''}>${t}</option>`).join('');
+function renderTools(){const tb=(t,sq)=>`<button class="tb${tool===t?' on':''}" data-tool="${t}"><span class="ic${sq?' sq':''}" style="background:${SPEC[t].col}">${spI(t)}</span>${spN(t)}</button>`;
+$('#devtools').innerHTML=DEV.map(t=>tb(t)).join('');
+$('#exttools').innerHTML=EXT.map(t=>tb(t,1)).join('');
+$('#srctools').innerHTML=SRCS.map(t=>tb(t)).join('');
+$('#rtype').innerHTML=RT.map(t=>`<option value="${t}" ${t===rtype?'selected':''}>${rtL(t)}</option>`).join('');}
+renderTools();
 $('#rtype').onchange=e=>{rtype=e.target.value;setTool('room');};
 function showTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);};
 function setTool(t){tool=t;document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));cv.style.cursor=t==='select'?'default':'crosshair';}
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('.tb');if(b)setTool(b.dataset.tool);});
-$('#layers').innerHTML=Object.entries(LY).map(([k,v])=>`<button data-l="${k}" class="${k===layer?'on':''}">${v.n}</button>`).join('');
+function renderLayers(){$('#layers').innerHTML=Object.entries(LY).map(([k,v])=>`<button data-l="${k}" class="${k===layer?'on':''}">${lyN(v)}</button>`).join('');}
+renderLayers();
 $('#layers').onclick=e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;document.querySelectorAll('#layers button').forEach(x=>x.classList.toggle('on',x===b));legend();};
 $('#arrowsBtn').onclick=e=>{arrows=!arrows;e.target.classList.toggle('on',arrows);};
-$('#play').onclick=e=>{running=!running;e.target.textContent=running?'暫停':'播放';};
+const playTxt=()=>{$('#play').textContent=running?L('暫停','Pause'):L('播放','Play');};playTxt();
+$('#play').onclick=()=>{running=!running;playTxt();};
 $('#speed').onchange=e=>speed=+e.target.value;
 function ff(h){if(busy)return;busy=true;let left=h*3600;const tick=()=>{const t0=performance.now();while(left>0&&performance.now()-t0<25){const d=Math.min(dtMax,left);step(d);left-=d;}
-  if(left>0)setTimeout(tick,0);else{busy=false;renderResults();renderProps();toast(`已快轉 ${h} 小時`);}};tick();}
+  if(left>0)setTimeout(tick,0);else{busy=false;renderResults();renderProps();toast(L(`已快轉 ${h} 小時`,`Skipped ${h} hours`));}};tick();}
 $('#ff1').onclick=()=>ff(1);$('#ff8').onclick=()=>ff(8);
 $('#reset').onclick=()=>{resetC();renderResults();};
 $('#undo').onclick=doUndo;
-function doUndo(){if(!undo.length){toast('沒有可復原的步驟');return;}S=JSON.parse(undo.pop());last=strip(S);sel=null;save();rebuild();renderProps();renderResults();syncEnv();}
+function doUndo(){if(!undo.length){toast(L('沒有可復原的步驟','Nothing to undo'));return;}S=JSON.parse(undo.pop());last=strip(S);sel=null;save();rebuild();renderProps();renderResults();syncEnv();}
 $('#sample').onclick=()=>{undo.push(last);S=sample();last=strip(S);sel=null;save();rebuild();resetC();simT=22*3600;baseline=null;renderProps();renderResults();syncEnv();};
-$('#clear').onclick=()=>{undo.push(last);S.rooms=[];S.ops=[];S.items=[];sel=null;baseline=null;commit();toast('已清空，可按「復原」找回');};
-$('#saveBase').onclick=()=>{const rows={};for(const r of roomAvgs())rows[r.id]=r.v.slice();baseline={rows,air:outAir*3600,ach:indoorVol()?outAir*3600/indoorVol():0,cost:cost()};renderResults();toast('已存成比較基準');};
+$('#clear').onclick=()=>{undo.push(last);S.rooms=[];S.ops=[];S.items=[];sel=null;baseline=null;commit();toast(L('已清空，可按「復原」找回','Cleared. Press Undo to get it back'));};
+$('#saveBase').onclick=()=>{const rows={};for(const r of roomAvgs())rows[r.id]=r.v.slice();baseline={rows,air:outAir*3600,ach:indoorVol()?outAir*3600/indoorVol():0,cost:cost()};renderResults();toast(L('已存成比較基準','Saved as baseline'));};
 $('#clrBase').onclick=()=>{baseline=null;renderResults();};
-$('#gD').innerHTML=DIRS.map(([n,d])=>`<option value="${d}">${n}風</option>`).join('');
+function renderDirs(){$('#gD').innerHTML=DIRS.map(([n,d],i)=>`<option value="${d}">${L(n+'風',DIRS_EN[i]+' wind')}</option>`).join('');
+$('#gN').innerHTML=DIRS.map(([n,d],i)=>`<option value="${d}">${L(n,DIRS_EN[i])}</option>`).join('');}
+renderDirs();
 const PK='iaq-presets-v1';
 function psGet(){try{const a=JSON.parse(localStorage.getItem(PK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
-function psPut(a){try{localStorage.setItem(PK,JSON.stringify(a));return true}catch(e){toast('瀏覽器不允許儲存，請改用「複製備份」');return false}}
+function psPut(a){try{localStorage.setItem(PK,JSON.stringify(a));return true}catch(e){toast(L('瀏覽器不允許儲存，請改用「複製備份」',"This browser won't save. Use Copy all layouts instead"));return false}}
 function psRender(){const a=psGet(),el=$('#psList');
-  el.innerHTML=a.length?a.map((p,i)=>`<div class="row" style="align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1 1 8em"><b>${esc(p.name)}</b><span class="base">${esc(new Date(p.t).toLocaleString('zh-TW',{dateStyle:'short',timeStyle:'short'}))}</span></span><button class="btn" data-pl="${i}">載入</button><button class="btn" data-po="${i}">覆蓋</button><button class="btn" data-pd="${i}">刪除</button></div>`).join(''):'<p class="note">還沒有存任何格局。</p>';}
-$('#psSave').onclick=()=>{const n=$('#psName').value.trim()||('格局 '+(psGet().length+1));const a=psGet();a.push({name:n,t:Date.now(),data:strip(S)});if(psPut(a)){$('#psName').value='';psRender();toast(`已存成「${n}」`);}};
+  el.innerHTML=a.length?a.map((p,i)=>`<div class="row" style="align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1 1 8em"><b>${esc(p.name)}</b><span class="base">${esc(new Date(p.t).toLocaleString(L('zh-TW','en'),{dateStyle:'short',timeStyle:'short'}))}</span></span><button class="btn" data-pl="${i}">${L('載入','Load')}</button><button class="btn" data-po="${i}">${L('覆蓋','Overwrite')}</button><button class="btn" data-pd="${i}">${L('刪除','Delete')}</button></div>`).join(''):`<p class="note">${L('還沒有存任何格局。','No saved layouts yet.')}</p>`;}
+$('#psSave').onclick=()=>{const n=$('#psName').value.trim()||(L('格局 ','Layout ')+(psGet().length+1));const a=psGet();a.push({name:n,t:Date.now(),data:strip(S)});if(psPut(a)){$('#psName').value='';psRender();toast(L(`已存成「${n}」`,`Saved as “${n}”`));}};
 $('#psList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=psGet(),d=b.dataset;
-  if(d.pl!=null){const p=a[+d.pl];if(!p)return;undo.push(last);S=fix(JSON.parse(p.data));last=strip(S);sel=null;baseline=null;save();rebuild();resetC();renderProps();renderResults();syncEnv();toast(`已載入「${p.name}」`);}
-  else if(d.po!=null){if(b.dataset.ok){a[+d.po].data=strip(S);a[+d.po].t=Date.now();psPut(a);psRender();toast('已覆蓋');}else{b.dataset.ok=1;b.textContent='確定覆蓋？';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='覆蓋';}},3000);}}
-  else if(d.pd!=null){if(b.dataset.ok){a.splice(+d.pd,1);psPut(a);psRender();toast('已刪除');}else{b.dataset.ok=1;b.textContent='確定刪除？';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='刪除';}},3000);}}});
-$('#psCopy').onclick=async()=>{const t=JSON.stringify({app:'iaq-planner',presets:psGet()});try{await navigator.clipboard.writeText(t);toast('已複製，請貼到記事本保存');}catch(e){const ta=$('#psText');ta.closest('details').open=true;ta.value=t;ta.focus();ta.select();toast('無法直接複製，文字已放進下方框內，請手動複製');}};
-function psImport(t){let o;try{o=JSON.parse(t)}catch(e){toast('看不懂這段文字，請確認是完整的備份');return}
-  let add=[];if(Array.isArray(o))add=o;else if(o&&Array.isArray(o.presets))add=o.presets;else if(o&&Array.isArray(o.rooms))add=[{name:'匯入的格局',t:Date.now(),data:JSON.stringify(o)}];
-  add=add.filter(p=>p&&typeof p.data==='string'&&typeof p.name==='string');if(!add.length){toast('裡面沒有找到格局');return}
+  if(d.pl!=null){const p=a[+d.pl];if(!p)return;undo.push(last);S=fix(JSON.parse(p.data));last=strip(S);sel=null;baseline=null;save();rebuild();resetC();renderProps();renderResults();syncEnv();toast(L(`已載入「${p.name}」`,`Loaded “${p.name}”`));}
+  else if(d.po!=null){if(b.dataset.ok){a[+d.po].data=strip(S);a[+d.po].t=Date.now();psPut(a);psRender();toast(L('已覆蓋','Overwritten'));}else{b.dataset.ok=1;b.textContent=L('確定覆蓋？','Overwrite?');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=L('覆蓋','Overwrite');}},3000);}}
+  else if(d.pd!=null){if(b.dataset.ok){a.splice(+d.pd,1);psPut(a);psRender();toast(L('已刪除','Deleted'));}else{b.dataset.ok=1;b.textContent=L('確定刪除？','Delete?');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=L('刪除','Delete');}},3000);}}});
+$('#psCopy').onclick=async()=>{const t=JSON.stringify({app:'iaq-planner',presets:psGet()});try{await navigator.clipboard.writeText(t);toast(L('已複製，請貼到記事本保存','Copied. Paste it into a text file to keep it'));}catch(e){const ta=$('#psText');ta.closest('details').open=true;ta.value=t;ta.focus();ta.select();toast(L('無法直接複製，文字已放進下方框內，請手動複製',"Couldn't copy directly. The text is in the box below, copy it by hand"));}};
+function psImport(t){let o;try{o=JSON.parse(t)}catch(e){toast(L('看不懂這段文字，請確認是完整的備份',"Can't read this text. Check it is the whole backup"));return}
+  let add=[];if(Array.isArray(o))add=o;else if(o&&Array.isArray(o.presets))add=o.presets;else if(o&&Array.isArray(o.rooms))add=[{name:L('匯入的格局','Imported layout'),t:Date.now(),data:JSON.stringify(o)}];
+  add=add.filter(p=>p&&typeof p.data==='string'&&typeof p.name==='string');if(!add.length){toast(L('裡面沒有找到格局','No layouts found in it'));return}
   const a=psGet();for(const p of add){try{JSON.parse(p.data);a.push({name:String(p.name).slice(0,40),t:+p.t||Date.now(),data:p.data});}catch(e){}}
-  if(psPut(a)){psRender();$('#psText').value='';toast(`已匯入 ${add.length} 個格局`);}}
+  if(psPut(a)){psRender();$('#psText').value='';toast(L(`已匯入 ${add.length} 個格局`,`Imported ${add.length} layouts`));}}
 $('#psImport').onclick=()=>psImport($('#psText').value);
 $('#psFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(psImport);e.target.value='';};
 psRender();
-$('#gN').innerHTML=DIRS.map(([n,d])=>`<option value="${d}">${n}</option>`).join('');
-function renderSides(){$('#sides').innerHTML=SIDES.map(([k,n])=>{let h=`<div class="fld"><label for="sd_${k}">${n}</label><select id="sd_${k}" data-sd="${k}">${Object.entries(SIDE).map(([v,e])=>`<option value="${v}" ${S.sides[k]===v?'selected':''}>${e.n}</option>`).join('')}</select></div>`;
-  if(S.sides[k]==='lane'){const L=S.lanes[k];h+=`<div class="fld"><label>　巷寬 m</label><input type="number" data-lw="${k}" min="1" max="60" step="0.5" value="${L.w}"></div><div class="fld"><label>　對面樓層</label><input type="number" data-lf="${k}" min="1" max="40" step="1" value="${L.f}"></div><p class="note" style="margin:0 0 8px">高寬比 ${laneR(k).toFixed(2)}，牆面風壓約剩 ${(sideWf(k)*100).toFixed(0)}%（以每層 3 m 計）</p>`;}
+function renderSides(){$('#sides').innerHTML=SIDES.map(([k,n])=>{let h=`<div class="fld"><label for="sd_${k}">${L(n,SIDES_EN[k])}</label><select id="sd_${k}" data-sd="${k}">${Object.entries(SIDE).map(([v,e])=>`<option value="${v}" ${S.sides[k]===v?'selected':''}>${L(e.n,SIDE_EN[v][0])}</option>`).join('')}</select></div>`;
+  if(S.sides[k]==='lane'){const ln=S.lanes[k];h+=`<div class="fld"><label>　${L('巷寬 m','Lane width m')}</label><input type="number" data-lw="${k}" min="1" max="60" step="0.5" value="${ln.w}"></div><div class="fld"><label>　${L('對面樓層','Floors opposite')}</label><input type="number" data-lf="${k}" min="1" max="40" step="1" value="${ln.f}"></div><p class="note" style="margin:0 0 8px">${L(`高寬比 ${laneR(k).toFixed(2)}，牆面風壓約剩 ${(sideWf(k)*100).toFixed(0)}%（以每層 3 m 計）`,`Height-to-width ratio ${laneR(k).toFixed(2)}, about ${(sideWf(k)*100).toFixed(0)}% of wall wind pressure left (3 m per floor)`)}</p>`;}
   return h;}).join('');}
 $('#sides').addEventListener('change',e=>{const d=e.target.dataset,v=parseFloat(e.target.value);
   if(d.sd)S.sides[d.sd]=e.target.value;else if(d.lw&&!isNaN(v))S.lanes[d.lw].w=Math.max(1,v);else if(d.lf&&!isNaN(v))S.lanes[d.lf].f=Math.max(1,Math.round(v));else return;commit();renderSides();});
 const env=[['#gH','H'],['#gW','wind'],['#gD','dir'],['#gN','north'],['#gPM','outPM'],['#gCO','outCO2']];
 function syncEnv(){for(const[s,k]of env)$(s).value=S[k];renderSides();$('#cW').value=S.gw*DX;$('#cH').value=S.gh*DX;}
 function bbox(){if(!S.rooms.length)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of S.rooms){x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h);}return{x0,y0,x1,y1};}
-function shift(dx,dy){const b=bbox();if(!b)return;if(b.x0+dx<0||b.y0+dy<0){toast('已到左／上邊界');return;}
+function shift(dx,dy){const b=bbox();if(!b)return;if(b.x0+dx<0||b.y0+dy<0){toast(L('已到左／上邊界','Already at the left / top edge'));return;}
   for(const r of S.rooms){r.x+=dx;r.y+=dy;}for(const o of S.ops){if(o.o==='v'){o.line+=dx;o.a+=dy;o.b+=dy;}else{o.line+=dy;o.a+=dx;o.b+=dx;}}for(const it of S.items){it.x+=dx;it.y+=dy;}
   S.gw=Math.max(S.gw,b.x1+dx+2);S.gh=Math.max(S.gh,b.y1+dy+2);resetC();commit();syncEnv();}
 document.querySelectorAll('[data-sh]').forEach(bt=>bt.onclick=()=>{const[a,b]=bt.dataset.sh.split(',').map(Number);shift(a,b);});
 $('#center').onclick=()=>{const b=bbox();if(!b)return;shift(Math.floor((S.gw-(b.x1-b.x0))/2)-b.x0,Math.floor((S.gh-(b.y1-b.y0))/2)-b.y0);};
 for(const[id,k]of[['#cW','gw'],['#cH','gh']])$(id).addEventListener('change',e=>{const v=Math.round(parseFloat(e.target.value)/DX);const b=bbox();
-  if(isNaN(v))return;const mn=k==='gw'?Math.max(20,b?b.x1:0):Math.max(14,b?b.y1:0);S[k]=Math.min(120,Math.max(mn,v));if(S[k]!==v)toast('畫布不能小於目前格局');commit();syncEnv();});
+  if(isNaN(v))return;const mn=k==='gw'?Math.max(20,b?b.x1:0):Math.max(14,b?b.y1:0);S[k]=Math.min(120,Math.max(mn,v));if(S[k]!==v)toast(L('畫布不能小於目前格局',"The canvas can't be smaller than the layout"));commit();syncEnv();});
 for(const[s,k]of env)$(s).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;S[k]=k==='H'?Math.min(4,Math.max(2.2,v)):v;commit();});
 const setOps=(k,v)=>{S.ops.forEach(o=>{if(o.k===k)o.open=v;});commit();};
 $('#doorsC').onclick=()=>setOps('door',false);$('#doorsO').onclick=()=>setOps('door',true);
@@ -636,6 +768,8 @@ function frame(now){const el=Math.min(0.1,(now-lt)/1000);lt=now;
   if(running&&!busy&&active.length){let tg=speed*el,n=Math.ceil(tg/dtMax);if(n>300){n=300;tg=300*dtMax;}if(n>0){const d=tg/n;for(let k=0;k<n;k++)step(d);}}
   draw();if(now-lr>500){renderResults();if(hover)status(hover[0],hover[1]);lr=now;}requestAnimationFrame(frame);}
 if(firstVisit)showTab('help');
+const hint=()=>{$('#status').textContent=L('滑過平面圖可看該格數值','Hover over the plan to see each cell');};hint();
+onLang(()=>{renderTools();renderLayers();renderDirs();syncEnv();legend();renderProps();renderResults();psRender();playTxt();if(hover)status(hover[0],hover[1]);else hint();});
 requestAnimationFrame(frame);
 if(document.fonts)document.fonts.ready.then(draw);
 }

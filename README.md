@@ -4,13 +4,15 @@
 
 | 工具 | 說明 | 版本 |
 | --- | --- | --- |
-| [照片變 3D 點雲](tools/pointcloud/) | 一張照片 → AI 估深度 → 彩色點雲，可下載 .ply | v1.1 |
+| [照片變 3D 點雲](tools/pointcloud/) | 一張照片 → AI 估深度 → 點雲、網格、高斯潑濺，可下載 | v1.6 |
+| [3D 檢視器](tools/viewer/) | 拖進模型看尺寸、面數、貼圖；支援 .glb .gltf .fbx .obj .stl .ply .spz .splat | v1.0 |
 
 每個工具的更新紀錄在各自資料夾的 `CHANGELOG.md`。
 
 ## 使用的開放資源
 - 深度模型：Depth Anything V2 Small（ONNX 版本由 onnx-community 提供，透過 Hugging Face 載入）
 - Transformers.js、three.js
+- 3D 檢視器的 .spz 讀取照 Niantic 開源的 spz 格式（MIT）自己寫，沒有直接用它的程式
 
 ## 人數統計
 每個新工具頁的 `</head>` 前都要加上這行 GoatCounter（後台：https://anikitools.goatcounter.com）：

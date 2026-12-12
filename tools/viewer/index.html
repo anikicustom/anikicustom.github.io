@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-t="title">3D 檢視器</title>
+<meta name="description" content="把 3D 模型拖進網頁就能看：網格、點雲、高斯潑濺都可以，顯示尺寸和面數，先確認再丟進 Unreal 或 Blender。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#141b24;--line:#243040;--ink:#eef3f8;--mute:#9fb0c2;--acc:#ffb547;--acc2:#4fd1c5;--bad:#ff6b6b;--warn:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header{position:relative;padding:14px 96px 10px 18px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;max-width:1400px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:700}
+header p{margin:0;color:var(--mute);font-size:15px}
+.lang{position:absolute;top:12px;right:14px;min-height:40px;padding:6px 12px;font:inherit;font-size:15px;border-radius:10px;border:1px solid var(--line);background:#1c2633;color:var(--mute);cursor:pointer}
+.lang span.on{color:var(--acc);font-weight:700}
+main{max-width:1400px;margin:0 auto;padding:0 12px 20px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(74vh,780px);min-height:340px;border-radius:14px;overflow:hidden;background:#0f151d;border:1px solid var(--line)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer;background:rgba(11,15,20,.35)}
+#drop.hide{display:none}
+#drop .box{border:2px dashed #3a4a5e;border-radius:16px;padding:30px 26px;max-width:460px;background:rgba(11,15,20,.75)}
+#drop strong{display:block;font-size:22px;margin-bottom:6px}
+#drop span{color:var(--mute);font-size:15px}
+#stage.over #drop{display:grid}
+#stage.over #drop .box{border-color:var(--acc);background:rgba(40,30,10,.85)}
+#err{display:none;margin-top:14px;color:var(--bad);font-size:15px;text-align:left}
+#err.on{display:block}
+#busy{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(11,15,20,.88);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:none}
+#busy.on{display:block}
+#bar{height:6px;border-radius:3px;background:#243040;margin-top:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc2)}
+#hint{position:absolute;top:10px;left:12px;font-size:13px;color:var(--mute);background:rgba(11,15,20,.7);padding:4px 10px;border-radius:20px;display:none;pointer-events:none}
+#hint.on{display:block}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+aside h2{font-size:17px;margin:0;font-weight:500;word-break:break-all}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+dt{color:var(--mute)}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+ul.warn{margin:0;padding-left:18px;font-size:14px;color:var(--warn)}
+ul.warn li.ok{color:var(--acc2)}
+ul.warn:empty{display:none}
+.formats{font-size:14px;color:var(--mute);margin:0}
+.formats b{color:var(--ink);font-weight:500}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#1c2633;color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:#1a1205;border-color:var(--acc);font-weight:700}
+button:focus-visible,#drop:focus-visible,.lang:focus-visible,.share a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns .wide{grid-column:1/-1}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0e141c;padding:4px;border-radius:12px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;min-height:40px;padding:6px 4px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1a1205;font-weight:700}
+[hidden]{display:none!important}
+#msg{font-size:14px;color:var(--mute);min-height:1.2em}
+section.info{max-width:1400px;margin:0 auto;padding:4px 18px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;color:var(--mute);font-size:15px}
+section.info h2{color:var(--ink);font-size:18px;margin:0 0 4px;font-weight:500}
+section.info p{margin:0}
+.info em{color:var(--acc);font-style:normal}
+.share{max-width:1400px;margin:0 auto;padding:0 18px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.share a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#1c2633;color:var(--ink);text-decoration:none}
+.share .lbl{font-size:14px;color:var(--mute);margin-right:4px}
+footer{max-width:1400px;margin:0 auto;padding:0 18px 28px;color:var(--mute);font-size:13px}
+footer summary{cursor:pointer;min-height:32px}
+footer ul{margin:4px 0 0;padding-left:20px}
+</style>
+<script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header>
+  <h1 data-t="h1">3D 檢視器</h1>
+  <p data-t="sub">把模型拖進來看一眼：尺寸、面數、貼圖對不對，確認了再丟進 Unreal。</p>
+  <button id="langBtn" class="lang" type="button" aria-label="切換語言 / Switch language"><span data-l="zh">中</span> / <span data-l="en">EN</span></button>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="hint" data-t="hint">拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移 · 雙擊回到原視角</div>
+    <div id="drop" tabindex="0" role="button" aria-label="選擇 3D 檔案" data-t-aria="drop">
+      <div class="box">
+        <strong data-t="dropT">把 3D 檔案拖進來</strong>
+        <span data-t="dropS">或點這裡選檔案<br>.glb、.ply、.spz 都可以，有貼圖的請整個資料夾或 .zip 一起拖</span>
+        <div id="err" role="alert"></div>
+      </div>
+    </div>
+    <div id="busy"><span id="busyText"></span><div id="bar"><i></i></div></div>
+  </div>
+
+  <aside>
+    <div id="intro">
+      <p class="formats" data-t="formats"><b>網格</b> .glb .gltf .obj .fbx .stl<br><b>點雲</b> .ply<br><b>高斯潑濺</b> .ply .spz .splat<br><b>打包</b> .zip（裡面放上面任一種，加貼圖）</p>
+    </div>
+    <div id="infoBox" hidden>
+      <h2 id="fname"></h2>
+      <dl id="facts"></dl>
+    </div>
+    <ul class="warn" id="warns"></ul>
+    <div class="seg" id="look" role="group" aria-label="網格顯示方式" data-t-aria="look" hidden>
+      <button data-look="orig" aria-pressed="true" data-t="lOrig">原樣</button>
+      <button data-look="clay" aria-pressed="false" data-t="lClay">素模</button>
+      <button data-look="wire" aria-pressed="false" data-t="lWire">線框</button>
+    </div>
+    <div class="btns">
+      <button id="upBtn" hidden></button>
+      <button id="resetBtn" hidden data-t="reset">回到原視角</button>
+      <button id="pick" class="pri wide" data-t="pick">選擇檔案</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </aside>
+</main>
+
+<section class="info">
+  <div data-t="i1"><h2>手機掃好的檔案怎麼拿到電腦</h2><p>在 Scaniverse 或 RealityScan 裡選匯出，高斯潑濺選 <em>.ply</em> 或 <em>.spz</em>，網格選 <em>.glb</em>。接著用「分享」傳出去：Android 用 <em>Quick Share</em> 或 Google 雲端硬碟，iPhone 用 <em>AirDrop</em> 或 iCloud，電腦上拿到檔案直接拖進來。</p></div>
+  <div data-t="i2"><h2>進 Unreal 前看什麼</h2><p>地板格線每格 1 公尺，先看大小對不對、有沒有上下顛倒（顛倒就按「換向上軸」）。再看面數和貼圖。網格 .glb、.fbx、.obj 可以直接匯入 Unreal；高斯潑濺要裝外掛才讀得進去。</p></div>
+  <div data-t="i3"><h2>關於這頁</h2><p>檔案在你自己的瀏覽器裡讀，不會上傳。高斯潑濺只顯示基本顏色，不顯示隨角度變化的反光。很大的掃描（幾百萬顆）在舊電腦上會比較慢。</p></div>
+</section>
+
+<div class="share">
+  <span class="lbl" data-t="shareLbl">覺得好用？分享給同學</span>
+  <button id="copyLink" data-t="copyLink">複製連結</button>
+  <a id="shLine" href="#" target="_blank" rel="noopener">LINE</a>
+  <a id="shFb" href="#" target="_blank" rel="noopener">Facebook</a>
+</div>
+
+<footer>
+  <p data-t="dates">製作日期：2026-12-12 · 最後更新：2026-12-12（v1.0）</p>
+  <details>
+    <summary data-t="changelog">更新紀錄</summary>
+    <ul>
+      <li data-t="cl10">v1.0（2026-12-12）：第一版。拖進就看：網格（.glb .gltf .obj .fbx .stl）、點雲與高斯潑濺（.ply .spz .splat）、.zip；顯示尺寸、面數、貼圖，提醒常見問題。</li>
+    </ul>
+  </details>
+</footer>
+
+<input id="file" type="file" multiple hidden>
+
+<script>
+// 程式庫沒載入時（網路擋住、瀏覽器太舊）不要讓人乾等
+setTimeout(function () {
+  if (window.__vwReady) return;
+  var en = /^en/.test(document.documentElement.lang);
+  var e = document.getElementById('err');
+  e.textContent = en ? 'The viewer did not finish loading. It needs to download three.js from cdn.jsdelivr.net; a school or office network may be blocking it. Try another network, or update the browser (Chrome, Edge, Firefox or Safari from the last two years).'
+    : '檢視器沒有載入完成。它要從 cdn.jsdelivr.net 下載 three.js，學校或公司網路可能擋住了。可以換個網路，或把瀏覽器更新到近兩年的 Chrome、Edge、Firefox、Safari。';
+  e.className = 'on';
+}, 12000);
+</script>
+<script id="core">
+{
+  // 檔案解析：不碰畫面，方便單獨測試
+  const VW = {};
+  const C0 = 0.28209479177387814;
+  VW.ext = name => { const m = /\.([a-z0-9]+)$/i.exec(name || ''); return m ? m[1].toLowerCase() : ''; };
+
+  // ---------- PLY 檔頭 ----------
+  const SIZE = { char: 1, int8: 1, uchar: 1, uint8: 1, short: 2, int16: 2, ushort: 2, uint16: 2, int: 4, int32: 4, uint: 4, uint32: 4, float: 4, float32: 4, double: 8, float64: 8 };
+  VW.plyHeader = function (u8) {
+    const lim = Math.min(u8.length, 1 << 16);
+    let txt = ''; for (let i = 0; i < lim; i++) txt += String.fromCharCode(u8[i]);
+    if (!/^ply\r?\n/.test(txt)) throw new Error('NOT_PLY');
+    const m = /end_header\r?\n/.exec(txt); if (!m) throw new Error('BAD_PLY');
+    const lines = txt.slice(0, m.index).split(/\r?\n/), h = { format: '', elements: [], comments: [], dataStart: m.index + m[0].length };
+    let cur = null;
+    for (const ln of lines) {
+      const t = ln.trim().split(/\s+/);
+      if (t[0] === 'format') h.format = t[1];
+      else if (t[0] === 'comment' || t[0] === 'obj_info') h.comments.push(t.slice(1).join(' '));
+      else if (t[0] === 'element') { cur = { name: t[1], count: +t[2], props: [] }; h.elements.push(cur); }
+      else if (t[0] === 'property' && cur) {
+        if (t[1] === 'list') cur.props.push({ name: t[4], list: true, countType: t[2], type: t[3] });
+        else cur.props.push({ name: t[2], type: t[1] });
+      }
+    }
+    return h;
+  };
+  // 這是哪一種 .ply：splat（3DGS）、csplat（壓縮 3DGS）、mesh、points
+  VW.plyKind = function (h) {
+    const v = h.elements.find(e => e.name === 'vertex'), names = new Set(v ? v.props.map(p => p.name) : []);
+    if (h.elements.some(e => e.name === 'chunk') && names.has('packed_position')) return 'csplat';
+    if (names.has('f_dc_0') || (names.has('scale_0') && names.has('rot_0') && names.has('opacity'))) return 'splat';
+    const f = h.elements.find(e => e.name === 'face');
+    return f && f.count > 0 ? 'mesh' : 'points';
+  };
+  // 依序讀出每個元素（只支援二進位，沒有 list 屬性的元素）
+  function plyTables(u8, h) {
+    if (h.format !== 'binary_little_endian' && h.format !== 'binary_big_endian') throw new Error('PLY_ASCII');
+    const le = h.format === 'binary_little_endian', dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let off = h.dataStart; const out = {};
+    for (const e of h.elements) {
+      if (e.props.some(p => p.list)) { out[e.name] = null; break; } // 之後的位置算不出來，也用不到
+      let stride = 0; const cols = {};
+      for (const p of e.props) { if (!SIZE[p.type]) throw new Error('BAD_PLY'); cols[p.name] = { o: stride, t: p.type }; stride += SIZE[p.type]; }
+      if (off + stride * e.count > u8.byteLength) throw new Error('PLY_SHORT');
+      out[e.name] = { base: off, stride, cols, count: e.count, dv, le };
+      off += stride * e.count;
+    }
+    return out;
+  }
+  function getter(T, name) {
+    const c = T.cols[name]; if (!c) return null;
+    const { dv, le, base, stride } = T, o = base + c.o;
+    switch (c.t) {
+      case 'float': case 'float32': return i => dv.getFloat32(o + i * stride, le);
+      case 'double': case 'float64': return i => dv.getFloat64(o + i * stride, le);
+      case 'uchar': case 'uint8': return i => dv.getUint8(o + i * stride);
+      case 'char': case 'int8': return i => dv.getInt8(o + i * stride);
+      case 'ushort': case 'uint16': return i => dv.getUint16(o + i * stride, le);
+      case 'short': case 'int16': return i => dv.getInt16(o + i * stride, le);
+      case 'uint': case 'uint32': return i => dv.getUint32(o + i * stride, le);
+      default: return i => dv.getInt32(o + i * stride, le);
+    }
+  }
+
+  // ---------- 高斯潑濺共用格式 ----------
+  // pos: xyz；col: rgba 0–255；cov: xx xy xz yy yz zz
+  function newSplats(n) { return { count: n, pos: new Float32Array(n * 3), col: new Uint8Array(n * 4), cov: new Float32Array(n * 6), sh: 0 }; }
+  const clamp255 = v => v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+  // 尺度（線性）＋四元數（w, x, y, z）→ 共變異矩陣
+  function setCov(S, i, sx, sy, sz, w, x, y, z) {
+    const l = Math.hypot(w, x, y, z) || 1; w /= l; x /= l; y /= l; z /= l;
+    const r00 = 1 - 2 * (y * y + z * z), r01 = 2 * (x * y - w * z), r02 = 2 * (x * z + w * y);
+    const r10 = 2 * (x * y + w * z), r11 = 1 - 2 * (x * x + z * z), r12 = 2 * (y * z - w * x);
+    const r20 = 2 * (x * z - w * y), r21 = 2 * (y * z + w * x), r22 = 1 - 2 * (x * x + y * y);
+    const a = sx * sx, b = sy * sy, c = sz * sz, o = i * 6, v = S.cov;
+    v[o] = r00 * r00 * a + r01 * r01 * b + r02 * r02 * c;
+    v[o + 1] = r00 * r10 * a + r01 * r11 * b + r02 * r12 * c;
+    v[o + 2] = r00 * r20 * a + r01 * r21 * b + r02 * r22 * c;
+    v[o + 3] = r10 * r10 * a + r11 * r11 * b + r12 * r12 * c;
+    v[o + 4] = r10 * r20 * a + r11 * r21 * b + r12 * r22 * c;
+    v[o + 5] = r20 * r20 * a + r21 * r21 * b + r22 * r22 * c;
+  }
+  const sig = x => 1 / (1 + Math.exp(-x));
+  const shDeg = nRest => nRest >= 45 ? 3 : nRest >= 24 ? 2 : nRest >= 9 ? 1 : 0;
+
+  // 標準 3DGS .ply
+  VW.splatPly = function (u8, h) {
+    const T = plyTables(u8, h).vertex; if (!T) throw new Error('BAD_PLY');
+    const n = T.count, S = newSplats(n), g = k => getter(T, k);
+    const X = g('x'), Y = g('y'), Z = g('z');
+    const D0 = g('f_dc_0'), D1 = g('f_dc_1'), D2 = g('f_dc_2'), R = g('red'), G = g('green'), B = g('blue');
+    const OP = g('opacity'), S0 = g('scale_0'), S1 = g('scale_1'), S2 = g('scale_2');
+    const Q0 = g('rot_0'), Q1 = g('rot_1'), Q2 = g('rot_2'), Q3 = g('rot_3');
+    if (!X || !Y || !Z || !S0 || !Q0) throw new Error('BAD_SPLAT');
+    S.sh = shDeg(Object.keys(T.cols).filter(k => k.startsWith('f_rest_')).length);
+    for (let i = 0; i < n; i++) {
+      S.pos[i * 3] = X(i); S.pos[i * 3 + 1] = Y(i); S.pos[i * 3 + 2] = Z(i);
+      const c = S.col, o = i * 4;
+      if (D0) { c[o] = clamp255((0.5 + C0 * D0(i)) * 255); c[o + 1] = clamp255((0.5 + C0 * D1(i)) * 255); c[o + 2] = clamp255((0.5 + C0 * D2(i)) * 255); }
+      else if (R) { c[o] = R(i); c[o + 1] = G(i); c[o + 2] = B(i); }
+      else { c[o] = c[o + 1] = c[o + 2] = 200; }
+      c[o + 3] = OP ? clamp255(sig(OP(i)) * 255) : 255;
+      setCov(S, i, Math.exp(S0(i)), Math.exp(S1(i)), Math.exp(S2(i)), Q0(i), Q1(i), Q2(i), Q3(i));
+    }
+    return S;
+  };
+
+  // SuperSplat / PlayCanvas 壓縮 .ply（每 256 顆一組，存最小最大值）
+  VW.compressedPly = function (u8, h) {
+    const t = plyTables(u8, h), C = t.chunk, V = t.vertex; if (!C || !V) throw new Error('BAD_SPLAT');
+    const n = V.count, S = newSplats(n), cg = k => getter(C, k), vg = k => getter(V, k);
+    const ck = ['min_x', 'min_y', 'min_z', 'max_x', 'max_y', 'max_z', 'min_scale_x', 'min_scale_y', 'min_scale_z', 'max_scale_x', 'max_scale_y', 'max_scale_z'].map(cg);
+    const cc = ['min_r', 'min_g', 'min_b', 'max_r', 'max_g', 'max_b'].map(cg), hasCR = cc.every(Boolean);
+    const PP = vg('packed_position'), PR = vg('packed_rotation'), PS = vg('packed_scale'), PC = vg('packed_color');
+    if (ck.some(f => !f) || !PP || !PR || !PS || !PC) throw new Error('BAD_SPLAT');
+    if (t.sh) S.sh = shDeg(Object.keys(t.sh.cols).length);
+    const u11 = v => (v >>> 21) / 2047, u10 = v => ((v >>> 11) & 1023) / 1023, u11b = v => (v & 2047) / 2047;
+    const lerp = (a, b, f) => a + (b - a) * f, nr = 1 / (Math.SQRT2 * 0.5), q = [0, 0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const k = i >> 8, m = ck.map(f => f(k));
+      const p = PP(i); S.pos[i * 3] = lerp(m[0], m[3], u11(p)); S.pos[i * 3 + 1] = lerp(m[1], m[4], u10(p)); S.pos[i * 3 + 2] = lerp(m[2], m[5], u11b(p));
+      const s = PS(i), sx = Math.exp(lerp(m[6], m[9], u11(s))), sy = Math.exp(lerp(m[7], m[10], u10(s))), sz = Math.exp(lerp(m[8], m[11], u11b(s)));
+      const r = PR(i), a = (((r >>> 20) & 1023) / 1023 - 0.5) * nr, b = (((r >>> 10) & 1023) / 1023 - 0.5) * nr, c = ((r & 1023) / 1023 - 0.5) * nr;
+      const big = Math.sqrt(Math.max(0, 1 - (a * a + b * b + c * c))), L = r >>> 30;
+      let j = 0; for (let e = 0; e < 4; e++) q[e] = e === L ? big : [a, b, c][j++];
+      setCov(S, i, sx, sy, sz, q[0], q[1], q[2], q[3]);
+      const col = PC(i), o = i * 4;
+      let cr = (col >>> 24) / 255, cgg = ((col >>> 16) & 255) / 255, cb = ((col >>> 8) & 255) / 255;
+      if (hasCR) { const mc = cc.map(f => f(k)); cr = lerp(mc[0], mc[3], cr); cgg = lerp(mc[1], mc[4], cgg); cb = lerp(mc[2], mc[5], cb); }
+      S.col[o] = clamp255(cr * 255); S.col[o + 1] = clamp255(cgg * 255); S.col[o + 2] = clamp255(cb * 255); S.col[o + 3] = col & 255;
+    }
+    return S;
+  };
+
+  // antimatter15 的 .splat：每顆 32 bytes
+  VW.dotSplat = function (u8) {
+    if (u8.byteLength % 32) throw new Error('BAD_SPLAT');
+    const n = u8.byteLength / 32, S = newSplats(n), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    for (let i = 0; i < n; i++) {
+      const o = i * 32;
+      for (let k = 0; k < 3; k++) S.pos[i * 3 + k] = dv.getFloat32(o + k * 4, true);
+      for (let k = 0; k < 4; k++) S.col[i * 4 + k] = u8[o + 24 + k];
+      const q = k => (u8[o + 28 + k] - 128) / 128;
+      setCov(S, i, dv.getFloat32(o + 12, true), dv.getFloat32(o + 16, true), dv.getFloat32(o + 20, true), q(0), q(1), q(2), q(3));
+    }
+    return S;
+  };
+
+  // Niantic / Scaniverse 的 .spz。gunzip、zstd 由外面傳進來（瀏覽器版用內建解壓和 three.js 的 zstd）
+  VW.spzInfo = function (u8) {
+    if (u8[0] === 0x1f && u8[1] === 0x8b) return { gzip: true };
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    if (u8.byteLength < 32 || dv.getUint32(0, true) !== 0x5053474e) throw new Error('BAD_SPZ');
+    return { gzip: false, version: dv.getUint32(4, true) };
+  };
+  VW.spz = async function (u8, gunzip, zstd) {
+    let dv, ver, n, deg, fb, streams = [];
+    if (u8[0] === 0x1f && u8[1] === 0x8b) { // 第 1–3 版：整包 gzip，16 bytes 檔頭
+      const d = await gunzip(u8); dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+      if (dv.getUint32(0, true) !== 0x5053474e) throw new Error('BAD_SPZ');
+      ver = dv.getUint32(4, true); n = dv.getUint32(8, true); deg = d[12]; fb = d[13];
+      if (ver < 1 || ver > 3) throw new Error('SPZ_VER:' + ver);
+      const pb = ver === 1 ? 6 : 9, rb = ver >= 3 ? 4 : 3, shN = [0, 3, 8, 15, 24][deg] * 3;
+      let o = 16; for (const len of [n * pb, n, n * 3, n * 3, n * rb, n * shN]) { if (o + len > d.byteLength) throw new Error('SPZ_SHORT'); streams.push(d.subarray(o, o + len)); o += len; }
+    } else { // 第 4 版：32 bytes 明文檔頭 + 目錄 + 各自 zstd 壓縮的資料流
+      dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      if (dv.getUint32(0, true) !== 0x5053474e) throw new Error('BAD_SPZ');
+      ver = dv.getUint32(4, true); n = dv.getUint32(8, true); deg = u8[12]; fb = u8[13];
+      if (ver !== 4) throw new Error('SPZ_VER:' + ver);
+      const ns = u8[15], toc = dv.getUint32(16, true); let o = toc + ns * 16;
+      for (let s = 0; s < ns; s++) {
+        const cs = Number(dv.getBigUint64(toc + s * 16, true)), us = Number(dv.getBigUint64(toc + s * 16 + 8, true));
+        if (o + cs > u8.byteLength) throw new Error('SPZ_SHORT');
+        streams.push(await zstd(u8.subarray(o, o + cs), us)); o += cs;
+      }
+    }
+    if (deg > 4) throw new Error('BAD_SPZ');
+    const [P, A, Cc, Sc, Rt] = streams, S = newSplats(n), half = ver === 1, s3 = ver >= 3;
+    S.sh = deg; S.version = ver;
+    if (!P || !A || !Cc || !Sc || !Rt || A.length < n || Sc.length < n * 3) throw new Error('SPZ_SHORT');
+    const k = 1 / (1 << fb), h2f = VW.halfToFloat;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < 3; j++) {
+        if (half) S.pos[i * 3 + j] = h2f(P[i * 6 + j * 2] | (P[i * 6 + j * 2 + 1] << 8));
+        else { const o = (i * 3 + j) * 3; let v = P[o] | (P[o + 1] << 8) | (P[o + 2] << 16); if (v & 0x800000) v |= 0xff000000; S.pos[i * 3 + j] = v * k; }
+        S.col[i * 4 + j] = clamp255((0.5 + C0 * ((Cc[i * 3 + j] / 255 - 0.5) / 0.15)) * 255);
+      }
+      S.col[i * 4 + 3] = A[i];
+      let x, y, z, w;
+      if (s3) {
+        let c = (Rt[i * 4] | (Rt[i * 4 + 1] << 8) | (Rt[i * 4 + 2] << 16) | (Rt[i * 4 + 3] << 24)) >>> 0;
+        const L = c >>> 30, r = [0, 0, 0, 0]; let ss = 0;
+        for (let e = 3; e >= 0; e--) if (e !== L) { const mag = c & 511, neg = (c >>> 9) & 1; c >>>= 10; r[e] = Math.SQRT1_2 * mag / 511 * (neg ? -1 : 1); ss += r[e] * r[e]; }
+        r[L] = Math.sqrt(Math.max(0, 1 - ss)); [x, y, z, w] = r;
+      } else {
+        x = Rt[i * 3] / 127.5 - 1; y = Rt[i * 3 + 1] / 127.5 - 1; z = Rt[i * 3 + 2] / 127.5 - 1; w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z));
+      }
+      const e = v => Math.exp(v / 16 - 10);
+      setCov(S, i, e(Sc[i * 3]), e(Sc[i * 3 + 1]), e(Sc[i * 3 + 2]), w, x, y, z);
+    }
+    return S;
+  };
+
+  // ---------- 半精度浮點 ----------
+  const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+  VW.toHalf = function (v) {
+    f32[0] = v; const x = u32[0], s = (x >>> 16) & 0x8000; let e = ((x >>> 23) & 255) - 112, m = x & 0x7fffff;
+    if (e <= 0) { if (e < -10) return s; m |= 0x800000; const sh = 14 - e; let r = m >> sh; if ((m >> (sh - 1)) & 1) r++; return s | r; }
+    if (e >= 31) return s | 0x7c00;
+    let r = s | (e << 10) | (m >> 13); if (m & 0x1000) r++; return r;
+  };
+  VW.halfToFloat = function (h) {
+    const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023;
+    return e === 0 ? s * m * 5.960464477539063e-8 : e === 31 ? (m ? NaN : s * Infinity) : s * (1 + m / 1024) * Math.pow(2, e - 15);
+  };
+
+  // 打包成 GPU 貼圖：每顆 2 個 RGBA32UI texel（位置 + 顏色，共變異用半精度）
+  VW.packSplats = function (S, texW) {
+    texW = texW || 2048; const per = texW / 2, n = S.count, H = Math.max(1, Math.ceil(n / per));
+    const data = new Uint32Array(texW * H * 4), fv = new Float32Array(data.buffer);
+    // 共變異先乘一個比例，讓常見大小落在半精度最準的範圍
+    const tr = new Float32Array(Math.min(n, 20000));
+    for (let i = 0; i < tr.length; i++) { const j = Math.floor(i * n / tr.length) * 6; tr[i] = (S.cov[j] + S.cov[j + 3] + S.cov[j + 5]) / 3; }
+    tr.sort(); const med = tr[tr.length >> 1] || 1, k = med > 0 ? 1 / med : 1, h = VW.toHalf;
+    for (let i = 0; i < n; i++) {
+      const o = i * 8, c = S.cov, j = i * 6, col = S.col;
+      fv[o] = S.pos[i * 3]; fv[o + 1] = S.pos[i * 3 + 1]; fv[o + 2] = S.pos[i * 3 + 2];
+      data[o + 3] = (col[i * 4] | (col[i * 4 + 1] << 8) | (col[i * 4 + 2] << 16) | (col[i * 4 + 3] << 24)) >>> 0;
+      data[o + 4] = (h(c[j] * k) | (h(c[j + 1] * k) << 16)) >>> 0;
+      data[o + 5] = (h(c[j + 2] * k) | (h(c[j + 3] * k) << 16)) >>> 0;
+      data[o + 6] = (h(c[j + 4] * k) | (h(c[j + 5] * k) << 16)) >>> 0;
+    }
+    return { data, width: texW, height: H, covScale: 1 / k };
+  };
+
+  // 去掉最外圍 1% 雜點後的範圍（掃描常有飄在外面的點）
+  VW.robustBox = function (pos, count, m, lo, hi) {
+    lo = lo == null ? 0.01 : lo; hi = hi == null ? 0.99 : hi;
+    const N = Math.min(count, 200000), ax = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+    for (let s = 0; s < N; s++) {
+      const i = Math.floor(s * count / N) * 3, x = pos[i], y = pos[i + 1], z = pos[i + 2];
+      if (m) { ax[0][s] = m[0] * x + m[4] * y + m[8] * z + m[12]; ax[1][s] = m[1] * x + m[5] * y + m[9] * z + m[13]; ax[2][s] = m[2] * x + m[6] * y + m[10] * z + m[14]; }
+      else { ax[0][s] = x; ax[1][s] = y; ax[2][s] = z; }
+    }
+    const min = [], max = [];
+    for (const a of ax) { a.sort(); min.push(a[Math.floor(lo * (N - 1))]); max.push(a[Math.ceil(hi * (N - 1))]); }
+    return { min, max };
+  };
+
+  globalThis.VW = VW;
+}
+</script>
+<script id="i18n">
+{
+  // 中 / EN 切換：第一次照瀏覽器語言，之後記住選擇（同網站的工具共用）
+  const KEY = 'aniki-tools-lang';
+  let lang = null; try { lang = localStorage.getItem(KEY); } catch { }
+  if (lang !== 'zh' && lang !== 'en') lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+  const EN = {
+    "title": "3D Viewer",
+    "h1": "3D Viewer",
+    "sub": "Drop a model in and take a look: size, polygon count, textures. Check it here before it goes into Unreal.",
+    "hint": "Drag to orbit · scroll or pinch to zoom · right-drag or two fingers to pan · double-click to reset",
+    "drop": "Choose a 3D file",
+    "dropT": "Drop a 3D file here",
+    "dropS": "or click to choose a file<br>.glb, .ply and .spz all work. For textured models, drop the whole folder or a .zip",
+    "formats": "<b>Mesh</b> .glb .gltf .obj .fbx .stl<br><b>Point cloud</b> .ply<br><b>Gaussian splats</b> .ply .spz .splat<br><b>Bundle</b> .zip (any of the above, plus textures)",
+    "look": "Mesh display",
+    "lOrig": "As is",
+    "lClay": "Clay",
+    "lWire": "Wireframe",
+    "reset": "Reset view",
+    "pick": "Choose file",
+    "i1": "<h2>Getting a phone scan onto your computer</h2><p>In Scaniverse or RealityScan, export: <em>.ply</em> or <em>.spz</em> for Gaussian splats, <em>.glb</em> for a mesh. Then use Share: <em>Quick Share</em> or Google Drive on Android, <em>AirDrop</em> or iCloud on iPhone. Drop the file in here once it is on your computer.</p>",
+    "i2": "<h2>What to check before Unreal</h2><p>Each floor grid square is 1 metre. Check the size looks right and the model is not upside down (if it is, press “Change up axis”). Then look at the polygon count and textures. Mesh .glb, .fbx and .obj import straight into Unreal; Gaussian splats need a plugin.</p>",
+    "i3": "<h2>About this page</h2><p>Files are read in your own browser and never uploaded. Gaussian splats show their base colour only, without view-dependent shine. Very large scans (millions of splats) are slower on older computers.</p>",
+    "shareLbl": "Useful? Share it",
+    "copyLink": "Copy link",
+    "dates": "Made: 2026-12-12 · Last updated: 2026-12-12 (v1.0)",
+    "changelog": "Changelog",
+    "cl10": "v1.0 (2026-12-12): first version. Drop and view meshes (.glb .gltf .obj .fbx .stl), point clouds and Gaussian splats (.ply .spz .splat) and .zip; shows size, polygon count and textures, and flags common problems."
+  };
+  const ZH = {}, subs = [];
+  globalThis.L = (zh, en) => lang === 'en' ? en : zh;
+  globalThis.onLang = fn => { subs.push(fn); };
+  const apply = () => {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+    document.querySelectorAll('[data-t]').forEach(el => { const k = el.dataset.t; if (!(k in ZH)) ZH[k] = el.innerHTML; el.innerHTML = lang === 'en' && k in EN ? EN[k] : ZH[k]; });
+    document.querySelectorAll('[data-t-aria]').forEach(el => { const k = el.dataset.tAria, z = 'aria:' + k; if (!(z in ZH)) ZH[z] = el.getAttribute('aria-label'); el.setAttribute('aria-label', lang === 'en' && k in EN ? EN[k] : ZH[z]); });
+    document.querySelectorAll('#langBtn [data-l]').forEach(s => s.classList.toggle('on', s.dataset.l === lang));
+    subs.forEach(fn => { try { fn(lang); } catch (e) { console.warn(e); } });
+  };
+  const btn = document.getElementById('langBtn');
+  if (btn) btn.addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; try { localStorage.setItem(KEY, lang); } catch { } apply(); });
+  globalThis.applyLang = apply;
+  apply();
+}
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+{
+  const ADDONS = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/';
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), drop = $('drop'), busy = $('busy'), busyText = $('busyText'), bar = document.querySelector('#bar i');
+  const showBusy = (t, p) => { busy.classList.add('on'); busyText.textContent = t; bar.style.width = p == null ? '0' : Math.round(p * 100) + '%'; };
+  const hideBusy = () => busy.classList.remove('on');
+  const tick = () => new Promise(r => setTimeout(r, 16));
+  const showErr = t => { const e = $('err'); e.textContent = t; e.className = t ? 'on' : ''; if (t) drop.classList.remove('hide'); };
+  const fmtN = n => Math.round(n).toLocaleString();
+  const fmtMB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  const trim0 = t => t.replace(/\.0+$|(\.\d*?)0+$/, '$1');
+  const fmtLen = m => { const a = Math.abs(m); if (a < 1e-6) return '0 m'; return a >= 1000 ? (m / 1000).toFixed(2) + ' km' : a >= 1 ? m.toFixed(2) + ' m' : a >= 0.01 ? (m * 100).toFixed(1) + ' cm' : (m * 1000).toFixed(1) + ' mm'; };
+  const fmtCell = m => m >= 1000 ? trim0((m / 1000).toFixed(3)) + ' km' : m >= 1 ? trim0(m.toFixed(2)) + ' m' : m >= 0.01 ? trim0((m * 100).toFixed(2)) + ' cm' : trim0((m * 1000).toFixed(2)) + ' mm';
+  const track = path => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title: '3D 檢視器：' + path, event: true }); } catch { } };
+
+  // ---------- 畫面 ----------
+  let renderer;
+  try {
+    const probe = document.createElement('canvas');
+    if (!probe.getContext('webgl2')) throw new Error('NO_WEBGL2');
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    showErr(L('這台電腦的瀏覽器沒有開啟 WebGL 2，沒辦法顯示 3D。到瀏覽器設定打開「使用硬體加速」後重開瀏覽器，或換 Chrome、Edge 試試。',
+      'WebGL 2 is not available in this browser, so 3D can’t be shown. Turn on “Use hardware acceleration” in the browser settings and restart it, or try Chrome or Edge.'));
+    window.__vwReady = true; throw e;
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x0f151d, 1);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  stage.prepend(renderer.domElement);
+  const gl = renderer.getContext(), MAXTEX = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3f47, 0.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(3, 5, 4); scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
+  camera.position.set(2, 1.5, 3);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.1;
+  let dirty = true; controls.addEventListener('change', () => { dirty = true; });
+  const holder = new THREE.Group(); scene.add(holder);
+  let grid = null;
+
+  let lost = false;
+  renderer.domElement.addEventListener('webglcontextlost', ev => {
+    ev.preventDefault(); lost = true;
+    showErr(L('顯示卡記憶體不夠，畫面停掉了。這個模型對這台電腦太大，請重新整理頁面，換小一點的檔案或用效能好一點的電腦。',
+      'The graphics card ran out of memory and the view stopped. This model is too big for this computer. Reload the page and try a smaller file or a stronger computer.'));
+  });
+
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  // ---------- 高斯潑濺：GPU 貼圖 + 依深度排序的半透明四邊形 ----------
+  const SPLAT_VS = `precision highp float; precision highp int; precision highp usampler2D;
+    uniform highp usampler2D uData; uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
+    uniform vec2 uView; uniform vec2 uFocal; uniform float uCovScale;
+    in vec3 position; in float splatIndex; out vec4 vCol; out vec2 vPos;
+    void main(){
+      uint id = uint(splatIndex);
+      ivec2 tc = ivec2(int((id & 1023u) << 1u), int(id >> 10u));
+      uvec4 a = texelFetch(uData, tc, 0);
+      vec4 cam = modelViewMatrix * vec4(uintBitsToFloat(a.xyz), 1.0);
+      vec4 clip = projectionMatrix * cam;
+      float lim = 1.2 * clip.w;
+      if (cam.z > -1e-4 || clip.x < -lim || clip.x > lim || clip.y < -lim || clip.y > lim) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+      uvec4 b = texelFetch(uData, tc + ivec2(1, 0), 0);
+      vec2 c1 = unpackHalf2x16(b.x), c2 = unpackHalf2x16(b.y), c3 = unpackHalf2x16(b.z);
+      mat3 V = mat3(c1.x, c1.y, c2.x, c1.y, c2.y, c3.x, c2.x, c3.x, c3.y) * uCovScale;
+      mat3 W = mat3(modelViewMatrix);
+      mat3 C = W * V * transpose(W);
+      float z = -cam.z;
+      vec3 ju = vec3(uFocal.x / z, 0.0, uFocal.x * cam.x / (z * z));
+      vec3 jv = vec3(0.0, uFocal.y / z, uFocal.y * cam.y / (z * z));
+      float A = dot(ju, C * ju) + 0.3, B = dot(ju, C * jv), D = dot(jv, C * jv) + 0.3;
+      float mid = 0.5 * (A + D), rad = length(vec2(0.5 * (A - D), B));
+      float l1 = mid + rad, l2 = max(mid - rad, 0.1);
+      vec2 dv = abs(B) < 1e-8 ? (A >= D ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) : normalize(vec2(B, l1 - A));
+      vec2 major = min(sqrt(2.0 * l1), 1024.0) * dv, minor = min(sqrt(2.0 * l2), 1024.0) * vec2(-dv.y, dv.x);
+      vCol = vec4(float(a.w & 255u), float((a.w >> 8u) & 255u), float((a.w >> 16u) & 255u), float(a.w >> 24u)) / 255.0;
+      vPos = position.xy;
+      vec2 ndc = clip.xy / clip.w + (position.x * major + position.y * minor) * 2.0 / uView;
+      gl_Position = vec4(ndc * clip.w, clip.z, clip.w);
+    }`;
+  const SPLAT_FS = `precision highp float; in vec4 vCol; in vec2 vPos; out vec4 outColor;
+    void main(){ float r = -dot(vPos, vPos); if (r < -4.0) discard; float al = exp(r) * vCol.a; if (al < 1.0 / 255.0) discard; outColor = vec4(vCol.rgb * al, al); }`;
+
+  const SORT_WORKER = `let pos = null, n = 0, d = null, k = null, cnt = new Uint32Array(65536);
+    onmessage = e => {
+      const m = e.data;
+      if (m.pos) { pos = m.pos; n = m.n; d = new Float32Array(n); k = new Uint16Array(n); return; }
+      const v = m.view; let mn = Infinity, mx = -Infinity;
+      for (let i = 0; i < n; i++) { const z = v[2] * pos[i * 3] + v[6] * pos[i * 3 + 1] + v[10] * pos[i * 3 + 2] + v[14]; d[i] = z; if (z < mn) mn = z; if (z > mx) mx = z; }
+      const hi = Math.min(mx, 0), sc = 65535 / ((hi - mn) || 1); cnt.fill(0); let vis = 0;
+      for (let i = 0; i < n; i++) { if (d[i] >= 0) { k[i] = 65535; continue; } let q = ((d[i] - mn) * sc) | 0; if (q > 65534) q = 65534; k[i] = q; cnt[q]++; vis++; }
+      for (let q = 0, s = 0; q < 65535; q++) { const c = cnt[q]; cnt[q] = s; s += c; }
+      const out = new Float32Array(n), back = vis;
+      for (let i = 0, b = back; i < n; i++) { const q = k[i]; if (q === 65535) out[b++] = i; else out[cnt[q]++] = i; }
+      postMessage({ idx: out, vis, id: m.id }, [out.buffer]);
+    };`;
+  let worker = null, sorting = false, sortId = 0, lastSortKey = '';
+
+  function makeSplatMesh(S) {
+    const pk = VW.packSplats(S, 2048);
+    if (pk.height > MAXTEX) throw new Error('TOO_MANY_SPLATS');
+    const tex = new THREE.DataTexture(pk.data, pk.width, pk.height, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
+    tex.internalFormat = 'RGBA32UI'; tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-2, -2, 0, 2, -2, 0, 2, 2, 0, -2, 2, 0]), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const idx = new Float32Array(S.count); for (let i = 0; i < S.count; i++) idx[i] = i;
+    g.setAttribute('splatIndex', new THREE.InstancedBufferAttribute(idx, 1).setUsage(THREE.DynamicDrawUsage));
+    g.instanceCount = S.count;
+    const mat = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: SPLAT_VS, fragmentShader: SPLAT_FS,
+      uniforms: { uData: { value: tex }, uView: { value: new THREE.Vector2(1, 1) }, uFocal: { value: new THREE.Vector2(1, 1) }, uCovScale: { value: pk.covScale } },
+      transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor
+    });
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.userData.splats = S;
+    mesh.onBeforeRender = (r) => {
+      const v = new THREE.Vector2(); r.getDrawingBufferSize(v);
+      mat.uniforms.uView.value.copy(v);
+      mat.uniforms.uFocal.value.set(camera.projectionMatrix.elements[0] * v.x / 2, camera.projectionMatrix.elements[5] * v.y / 2);
+    };
+    // 排序：交給背景執行緒，不卡畫面；沒辦法開執行緒就在主執行緒排
+    const posCopy = S.pos.slice();
+    try { worker = new Worker(URL.createObjectURL(new Blob([SORT_WORKER], { type: 'text/javascript' }))); }
+    catch { worker = null; }
+    const apply = (out, vis) => { const a = g.attributes.splatIndex; a.array.set(out); a.needsUpdate = true; g.instanceCount = vis; dirty = true; };
+    if (worker) {
+      worker.onmessage = e => { sorting = false; if (e.data.id === sortId && splatObj === mesh) apply(e.data.idx, e.data.vis); };
+      worker.onerror = () => { worker = null; sorting = false; };
+      worker.postMessage({ pos: posCopy, n: S.count }, [posCopy.buffer]);
+    } else {
+      // 退路：同一段排序程式在主執行緒跑
+      const fn = new Function('postMessage', SORT_WORKER.replace('onmessage =', 'return'))(m => { mesh.userData.res = m; });
+      mesh.userData.sortFn = fn; fn({ data: { pos: S.pos, n: S.count } });
+    }
+    mesh.userData.apply = apply;
+    return mesh;
+  }
+  function sortSplats() {
+    if (!splatObj) return;
+    splatObj.updateMatrixWorld(); camera.updateMatrixWorld();
+    const mv = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, splatObj.matrixWorld).elements;
+    const key = Array.from(mv, x => x.toFixed(3)).join(','); if (key === lastSortKey) return;
+    if (worker) { if (sorting) return; sorting = true; lastSortKey = key; worker.postMessage({ view: Array.from(mv), id: ++sortId }); }
+    else if (splatObj.userData.sortFn) { lastSortKey = key; splatObj.userData.sortFn({ data: { view: mv } }); const r = splatObj.userData.res; splatObj.userData.apply(r.idx, r.vis); }
+  }
+
+  // ---------- 載入 ----------
+  let content = null, splatObj = null, info = null, upIdx = 0, look = 'orig';
+  const UPS = [{ zh: 'Y 朝上', en: 'Y up', rx: 0 }, { zh: 'Z 朝上', en: 'Z up', rx: -Math.PI / 2 }, { zh: '-Y 朝上', en: '-Y up', rx: Math.PI }, { zh: '-Z 朝上', en: '-Z up', rx: Math.PI / 2 }];
+
+  function disposeAll() {
+    if (worker) { worker.terminate(); worker = null; } sorting = false; lastSortKey = '';
+    holder.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      ms.forEach(m => { for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); } if (m.uniforms && m.uniforms.uData) m.uniforms.uData.value.dispose(); m.dispose(); });
+      if (o.userData.origMat) { const om = Array.isArray(o.userData.origMat) ? o.userData.origMat : [o.userData.origMat]; om.forEach(m => m.dispose && m.dispose()); }
+    });
+    holder.clear(); holder.rotation.set(0, 0, 0); holder.scale.setScalar(1);
+    content = splatObj = null;
+  }
+
+  // 收集拖進來的檔案（含資料夾、.zip）
+  async function collect(dt) {
+    const out = [];
+    const walk = async (entry, path) => {
+      if (entry.isFile) { const f = await new Promise((res, rej) => entry.file(res, rej)); out.push({ name: f.name, path: path + f.name, file: f }); }
+      else if (entry.isDirectory) {
+        const rd = entry.createReader(); let batch;
+        do { batch = await new Promise((res, rej) => rd.readEntries(res, rej)); for (const e of batch) await walk(e, path + entry.name + '/'); } while (batch.length);
+      }
+    };
+    const items = dt.items ? Array.from(dt.items).filter(i => i.kind === 'file') : [];
+    const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    if (entries.length) { for (const e of entries) await walk(e, ''); }
+    else for (const f of Array.from(dt.files || [])) out.push({ name: f.name, path: f.name, file: f });
+    return out;
+  }
+  const readBuf = async f => f.data ? f.data : new Uint8Array(await f.file.arrayBuffer());
+
+  async function expandZips(list) {
+    const out = [];
+    for (const f of list) {
+      if (VW.ext(f.name) !== 'zip') { out.push(f); continue; }
+      showBusy(L('解開 .zip…', 'Unzipping…'));
+      const { unzipSync } = await import('three/addons/libs/fflate.module.js');
+      const files = unzipSync(await readBuf(f));
+      for (const [p, data] of Object.entries(files)) {
+        if (p.endsWith('/') || /(^|\/)(__MACOSX|\.)/.test(p)) continue;
+        out.push({ name: p.split('/').pop(), path: p, data, size: data.byteLength });
+      }
+    }
+    return out;
+  }
+
+  const MODEL_ORDER = ['glb', 'gltf', 'fbx', 'obj', 'ply', 'spz', 'splat', 'stl'];
+  const KNOWN_OTHER = { usdz: 'USDZ', usd: 'USD', usda: 'USD', usdc: 'USD', blend: 'Blender', max: '3ds Max', ma: 'Maya', mb: 'Maya', dae: 'Collada', '3ds': '3DS', abc: 'Alembic', e57: 'E57', las: 'LAS', laz: 'LAZ', ksplat: 'KSPLAT', sog: 'SOG', uasset: 'Unreal', c4d: 'Cinema 4D', ztl: 'ZBrush', zpr: 'ZBrush', skp: 'SketchUp' };
+
+  async function openFiles(list) {
+    if (!list.length) return;
+    showErr(''); $('msg').textContent = '';
+    try {
+      list = await expandZips(list);
+      const main = MODEL_ORDER.map(e => list.find(f => VW.ext(f.name) === e)).find(Boolean);
+      if (!main) {
+        const other = list.map(f => VW.ext(f.name)).find(e => KNOWN_OTHER[e]);
+        if (other) throw new Error('UNSUPPORTED:' + KNOWN_OTHER[other]);
+        throw new Error('NO_MODEL');
+      }
+      const size = main.size || (main.file && main.file.size) || 0;
+      if (size > 1.9 * 1024 ** 3) throw new Error('TOO_BIG');
+      disposeAll(); dirty = true;
+      showBusy(L(`讀取 ${main.name}（${fmtMB(size)}）…`, `Reading ${main.name} (${fmtMB(size)})…`)); await tick();
+      const ext = VW.ext(main.name), buf = await readBuf(main);
+      const res = await loadModel(ext, buf, main, list);
+      showBusy(L('準備顯示…', 'Preparing the view…')); await tick();
+      let total = size; usedFiles.forEach(f => { if (f !== main) total += f.size || (f.file && f.file.size) || 0; });
+      install(res, main, total, ext);
+      track('viewer-open-' + ext + (res.kind ? '-' + res.kind : ''));
+      const others = list.filter(f => f !== main && MODEL_ORDER.includes(VW.ext(f.name)) && VW.ext(f.name) !== 'bin');
+      if (others.length && !['gltf', 'obj'].includes(ext)) $('msg').textContent = L(`一次只看一個模型，這次打開的是 ${main.name}。`, `One model at a time: showing ${main.name}.`);
+    } catch (e) {
+      console.error(e);
+      disposeAll(); setInfo(null);
+      showErr(errText(e));
+    } finally { hideBusy(); }
+  }
+
+  function errText(e) {
+    const m = String((e && e.message) || e);
+    if (m.startsWith('UNSUPPORTED:')) { const f = m.slice(12); return L(`還不能讀 ${f} 格式。請從原本的軟體匯出成 .glb（網格）或 .ply（點雲、高斯潑濺）再拖進來。`, `${f} files aren’t supported yet. Export a .glb (mesh) or .ply (point cloud or splats) from the original app and drop that in.`); }
+    if (m.startsWith('MISSING:')) return L(`這個模型需要旁邊的檔案：${m.slice(8)}。請把整個資料夾或 .zip 一起拖進來。`, `This model needs files that sit next to it: ${m.slice(8)}. Drop the whole folder or a .zip.`);
+    if (m.startsWith('SPZ_VER:')) return L(`這個 .spz 是第 ${m.slice(8)} 版，這頁還不認得。請改匯出 .ply。`, `This .spz is version ${m.slice(8)}, which this page doesn’t know yet. Export a .ply instead.`);
+    const T = {
+      NO_MODEL: ['沒找到 3D 檔案。支援 .glb .gltf .obj .fbx .stl .ply .spz .splat，也可以拖 .zip。', 'No 3D file found. Supported: .glb .gltf .obj .fbx .stl .ply .spz .splat, or a .zip.'],
+      TOO_BIG: ['檔案超過 1.9 GB，瀏覽器一次讀不進來。請先在原本的軟體裡減面或降低密度再匯出。', 'The file is over 1.9 GB, more than a browser can read at once. Reduce it in the original app and export again.'],
+      BAD_GLB: ['這不是正常的 .glb 檔，可能沒有完整傳完，或副檔名改錯了。', 'This is not a valid .glb file. It may be only partly copied, or the extension is wrong.'],
+      NOT_PLY: ['這個 .ply 檔頭不對，可能檔案壞了或沒有完整傳完。', 'This .ply has a broken header. The file may be damaged or only partly copied.'],
+      BAD_PLY: ['這個 .ply 讀不懂，可能檔案壞了。', 'This .ply couldn’t be read. The file may be damaged.'],
+      PLY_SHORT: ['這個 .ply 比檔頭說的短，可能沒有完整傳完。請重新從手機傳一次。', 'This .ply is shorter than its header says, so it was probably cut off. Copy it from the phone again.'],
+      PLY_ASCII: ['這是文字格式的高斯潑濺 .ply，這頁只讀二進位的。請用二進位格式匯出。', 'This is a text-format splat .ply; this page reads binary ones only. Export as binary.'],
+      BAD_SPLAT: ['這個高斯潑濺檔缺少必要的欄位（位置、大小、旋轉），讀不出來。', 'This splat file is missing required fields (position, scale, rotation).'],
+      BAD_SPZ: ['這個 .spz 檔頭不對，可能檔案壞了或沒有完整傳完。', 'This .spz has a broken header. The file may be damaged or only partly copied.'],
+      SPZ_SHORT: ['這個 .spz 比預期的短，可能沒有完整傳完。請重新從手機傳一次。', 'This .spz is shorter than expected, so it was probably cut off. Copy it from the phone again.'],
+      TOO_MANY_SPLATS: ['高斯數量超過這張顯示卡能放的上限。請在原本的軟體裡降低密度再匯出。', 'More splats than this graphics card can hold. Reduce the density in the original app and export again.'],
+      EMPTY: ['檔案打開了，但裡面沒有任何可以顯示的幾何。', 'The file opened but has no geometry to show.'],
+      NO_GZIP: ['這個瀏覽器不支援解壓 .spz，請更新瀏覽器。', 'This browser can’t unpack .spz. Please update it.']
+    }[m];
+    if (T) return L(T[0], T[1]);
+    if (e instanceof RangeError || /memory|allocation/i.test(m)) return L('記憶體不夠，這個檔案對這台電腦太大。請換小一點的檔案，或用記憶體多一點的電腦。', 'Out of memory: this file is too big for this computer. Try a smaller file or a computer with more memory.');
+    if (/dynamically imported module|Importing a module script failed/i.test(m)) return L('讀取這個格式要的程式沒有下載成功，請檢查網路後再試一次。', 'The code for this format didn’t download. Check the connection and try again.');
+    return L('讀不出這個檔案：', 'Couldn’t read this file: ') + m;
+  }
+
+  // 有附檔（貼圖、.bin、.mtl）的格式：用檔名找對應的檔案
+  let usedFiles = new Set();
+  function makeManager(list, missing) {
+    const map = new Map(); const urls = [], byUrl = new Map();
+    for (const f of list) {
+      const blob = f.file || new Blob([f.data]); const u = URL.createObjectURL(blob); urls.push(u); byUrl.set(u, f);
+      map.set(f.name.toLowerCase(), u); map.set(f.path.toLowerCase(), u);
+    }
+    const mgr = new THREE.LoadingManager();
+    mgr.pending = 0;
+    mgr.onStart = () => { mgr.pending = 1; };
+    mgr.onProgress = (u, done, total) => { mgr.pending = total - done; dirty = true; };
+    mgr.onError = () => { dirty = true; };
+    mgr.setURLModifier(url => {
+      if (/^(data|blob):/.test(url)) return url;
+      let key = url; try { key = decodeURIComponent(url); } catch { }
+      key = key.replace(/^\.?\//, '').toLowerCase();
+      const name = key.split(/[\\/]/).pop();
+      const hit = map.get(key) || map.get(name);
+      if (!hit) missing.add(name); else usedFiles.add(byUrl.get(hit));
+      return hit || url;
+    });
+    mgr.cleanup = () => urls.forEach(u => URL.revokeObjectURL(u));
+    return mgr;
+  }
+
+  async function gunzip(u8) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('NO_GZIP');
+    const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  let zstdDec = null;
+  async function zstd(u8, size) {
+    if (!zstdDec) { const { ZSTDDecoder } = await import('three/addons/libs/zstddec.module.js'); zstdDec = new ZSTDDecoder(); await zstdDec.init(); }
+    return zstdDec.decode(u8, size);
+  }
+
+  async function loadModel(ext, buf, main, list) {
+    const missing = new Set(); usedFiles = new Set();
+    if (ext === 'ply') {
+      const h = VW.plyHeader(buf), kind = VW.plyKind(h);
+      if (kind === 'splat' || kind === 'csplat') {
+        showBusy(L('解析高斯潑濺…', 'Reading splats…')); await tick();
+        const S = kind === 'splat' ? VW.splatPly(buf, h) : VW.compressedPly(buf, h);
+        // 原始 3DGS 是 Y 朝下；照片變 3D 點雲工具做的是 Z 朝上
+        const z = h.comments.some(c => /photo-to-3D/i.test(c));
+        return { kind: 'splat', splats: S, up: z ? 1 : 2, sub: kind === 'csplat' ? L('壓縮版', 'compressed') : '' };
+      }
+      showBusy(L('解析 .ply…', 'Reading .ply…')); await tick();
+      const { PLYLoader } = await import('three/addons/loaders/PLYLoader.js');
+      const g = new PLYLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+      return { kind: g.index ? 'mesh' : 'points', geometry: g, up: 1 };
+    }
+    if (ext === 'spz') {
+      showBusy(L('解壓 .spz…', 'Unpacking .spz…')); await tick();
+      const S = await VW.spz(buf, gunzip, zstd);
+      return { kind: 'splat', splats: S, up: 0, sub: 'v' + S.version };
+    }
+    if (ext === 'splat') return { kind: 'splat', splats: VW.dotSplat(buf), up: 2 };
+    if (ext === 'stl') {
+      const { STLLoader } = await import('three/addons/loaders/STLLoader.js');
+      const g = new STLLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+      return { kind: 'mesh', geometry: g, up: 1 };
+    }
+    const mgr = makeManager(list, missing);
+    try {
+      if (ext === 'glb' || ext === 'gltf') {
+        if (ext === 'glb' && String.fromCharCode(buf[0], buf[1], buf[2], buf[3]) !== 'glTF') throw new Error('BAD_GLB');
+        const [{ GLTFLoader }, { DRACOLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
+          import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js'),
+          import('three/addons/loaders/KTX2Loader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
+        const ld = new GLTFLoader(mgr);
+        ld.setDRACOLoader(new DRACOLoader(mgr).setDecoderPath(ADDONS + 'libs/draco/gltf/'));
+        ld.setKTX2Loader(new KTX2Loader(mgr).setTranscoderPath(ADDONS + 'libs/basis/').detectSupport(renderer));
+        ld.setMeshoptDecoder(MeshoptDecoder);
+        const data = ext === 'glb' ? buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) : new TextDecoder().decode(buf);
+        showBusy(L('解析模型…', 'Reading the model…')); await tick();
+        const gltf = await new Promise((res, rej) => ld.parse(data, '', res, err => rej(missing.size ? new Error('MISSING:' + [...missing].join('、')) : err)));
+        await waitManager(mgr);
+        return { kind: 'mesh', object: gltf.scene, up: 0, missing, anims: gltf.animations.length };
+      }
+      if (ext === 'obj') {
+        const [{ OBJLoader }, { MTLLoader }] = await Promise.all([import('three/addons/loaders/OBJLoader.js'), import('three/addons/loaders/MTLLoader.js')]);
+        const ld = new OBJLoader(mgr), txt = new TextDecoder().decode(buf);
+        const want = (/^mtllib\s+(.+)$/m.exec(txt) || [])[1];
+        const mtl = list.find(f => want && f.name.toLowerCase() === want.trim().split(/[\\/]/).pop().toLowerCase()) || list.find(f => VW.ext(f.name) === 'mtl');
+        if (mtl) {
+          const mats = new MTLLoader(mgr).parse(new TextDecoder().decode(await readBuf(mtl)), '');
+          mats.preload(); ld.setMaterials(mats);
+        } else if (want) missing.add(want.trim());
+        const obj = ld.parse(txt);
+        await waitManager(mgr);
+        return { kind: 'mesh', object: obj, up: 0, missing };
+      }
+      if (ext === 'fbx') {
+        const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+        const obj = new FBXLoader(mgr).parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+        await waitManager(mgr);
+        const usf = obj.userData.unitScaleFactor || 1; // FBX：1 = 公分
+        return { kind: 'mesh', object: obj, up: 0, missing, unit: usf / 100, anims: (obj.animations || []).length };
+      }
+    } finally { setTimeout(() => mgr.cleanup(), 60000); }
+    throw new Error('NO_MODEL');
+  }
+  // 等貼圖這類附檔讀完（最多 15 秒），之後再到的也會重畫
+  function waitManager(mgr) {
+    return new Promise(res => {
+      let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      mgr.onLoad = () => { dirty = true; fin(); };
+      setTimeout(() => { if (!mgr.pending) fin(); }, 30);
+      setTimeout(fin, 15000);
+    });
+  }
+
+  // ---------- 放進場景 ----------
+  function install(res, main, size, ext) {
+    let obj;
+    const stats = { kind: res.kind, ext, sub: res.sub || '', anims: res.anims || 0 };
+    if (res.kind === 'splat') {
+      obj = splatObj = makeSplatMesh(res.splats);
+      stats.count = res.splats.count; stats.sh = res.splats.sh;
+    } else if (res.kind === 'points') {
+      const g = res.geometry;
+      const m = new THREE.PointsMaterial({ size: 0.01, vertexColors: !!g.attributes.color, color: g.attributes.color ? 0xffffff : 0xd8dee6 });
+      obj = new THREE.Points(g, m); obj.frustumCulled = false;
+      stats.count = g.attributes.position.count; stats.colors = !!g.attributes.color;
+    } else {
+      obj = res.object;
+      if (!obj) {
+        const g = res.geometry; if (!g.attributes.normal) g.computeVertexNormals();
+        obj = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: g.attributes.color ? 0xffffff : 0xc9ced6, vertexColors: !!g.attributes.color, roughness: 0.7, side: THREE.DoubleSide }));
+      }
+      Object.assign(stats, meshStats(obj));
+    }
+    content = obj; holder.add(obj);
+    holder.scale.setScalar(res.unit || 1); stats.unit = res.unit;
+    stats.missing = res.missing ? [...res.missing] : [];
+    info = { name: main.name, size, stats };
+    upIdx = res.up || 0; look = 'orig';
+    if (!stats.count && !stats.tris && !stats.points) throw new Error('EMPTY');
+    applyUp(true);
+    drop.classList.add('hide'); $('hint').classList.add('on');
+    setLook('orig');
+  }
+
+  function meshStats(root) {
+    let tris = 0, verts = 0, meshes = 0, points = 0, noUV = 0, noNormal = 0, vcol = false, skinned = false;
+    const mats = new Set(), texs = new Map();
+    root.traverse(o => {
+      if (o.isMesh) {
+        meshes++; const g = o.geometry, p = g.attributes.position; if (!p) return;
+        verts += p.count; tris += (g.index ? g.index.count : p.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+        if (!g.attributes.uv) noUV++;
+        if (!g.attributes.normal) { g.computeVertexNormals(); noNormal++; }
+        if (g.attributes.color) vcol = true;
+        if (o.isSkinnedMesh) skinned = true;
+        o.userData.origMat = o.material;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+          mats.add(m);
+          for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'specularMap']) {
+            const t = m[k]; if (t && t.image) texs.set(t.image, t.image);
+          }
+        });
+      } else if (o.isPoints) points += o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
+    });
+    let maxTex = 0, big = 0;
+    for (const im of texs.values()) { const s = Math.max(im.width || 0, im.height || 0); if (s > maxTex) maxTex = s; if (s > 4096) big++; }
+    return { tris, verts, meshes, points, mats: mats.size, texCount: texs.size, maxTex, bigTex: big, noUV, noNormal, vcol, skinned };
+  }
+
+  // 依「向上軸」轉正、量尺寸、放地板格線、對好相機
+  function applyUp(reframe) {
+    holder.rotation.set(UPS[upIdx].rx, 0, 0); holder.updateMatrixWorld(true);
+    let min, max, robust = false;
+    const src = splatObj ? splatObj.userData.splats : content && content.isPoints ? { pos: content.geometry.attributes.position.array, count: content.geometry.attributes.position.count } : null;
+    if (src) {
+      const b = VW.robustBox(src.pos, src.count, content.matrixWorld.elements); min = b.min; max = b.max; robust = true;
+    } else {
+      const box = new THREE.Box3().setFromObject(holder);
+      if (box.isEmpty()) { min = [-0.5, -0.5, -0.5]; max = [0.5, 0.5, 0.5]; } else { min = box.min.toArray(); max = box.max.toArray(); }
+    }
+    const dim = [max[0] - min[0], max[1] - min[1], max[2] - min[2]], ctr = [(max[0] + min[0]) / 2, (max[1] + min[1]) / 2, (max[2] + min[2]) / 2];
+    const diag = Math.hypot(...dim) || 1;
+    info.box = { min, max, dim, ctr, diag, robust };
+    if (content && content.isPoints) content.material.size = Math.max(diag / Math.sqrt(info.stats.count) * 1.1, diag * 1e-4);
+    // 地板格線：每格 1 m；模型太大或太小就改成 10 m、10 cm…
+    if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+    const span = Math.max(dim[0], dim[2], 1e-6);
+    const c = span >= 0.5 && span <= 60 ? 1 : Math.pow(10, Math.round(Math.log10(span / 4)));
+    const n = Math.min(200, Math.max(10, Math.ceil(span * 2.5 / c / 2) * 2));
+    grid = new THREE.GridHelper(n * c, n, 0x4a5b70, 0x26313f);
+    grid.material.transparent = true; grid.material.opacity = 0.8; grid.material.depthWrite = false;
+    grid.position.set(Math.round(ctr[0] / c) * c, min[1], Math.round(ctr[2] / c) * c); scene.add(grid);
+    info.cell = c;
+    if (reframe) frame();
+    setInfo(info); lastSortKey = ''; dirty = true;
+  }
+  let home = null;
+  function frame() {
+    const b = info.box, r = b.diag / 2, t = new THREE.Vector3(...b.ctr);
+    const d = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
+    const dir = new THREE.Vector3(0.55, 0.42, 1).normalize();
+    camera.near = Math.max(d / 1000, 1e-4); camera.far = d * 50 + b.diag * 10; camera.updateProjectionMatrix();
+    camera.position.copy(t).addScaledVector(dir, d); controls.target.copy(t); controls.update();
+    home = { p: camera.position.clone(), t: t.clone() }; dirty = true;
+  }
+  function resetView() { if (!home) return; camera.position.copy(home.p); controls.target.copy(home.t); controls.update(); dirty = true; }
+
+  function setLook(v) {
+    look = v;
+    document.querySelectorAll('#look button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === v)));
+    if (!content) return;
+    const clay = setLook.clay || (setLook.clay = new THREE.MeshStandardMaterial({ color: 0xc4c9d0, roughness: 0.75, metalness: 0, side: THREE.DoubleSide }));
+    const wire = setLook.wire || (setLook.wire = new THREE.MeshBasicMaterial({ color: 0x7fd3ff, wireframe: true }));
+    content.traverse(o => { if (o.isMesh && o.userData.origMat) o.material = v === 'clay' ? clay : v === 'wire' ? wire : o.userData.origMat; });
+    dirty = true;
+  }
+
+  // ---------- 資訊欄 ----------
+  function setInfo(I) {
+    $('intro').hidden = !!I; $('infoBox').hidden = !I; $('resetBtn').hidden = !I; $('upBtn').hidden = !I;
+    $('look').hidden = !I || I.stats.kind !== 'mesh';
+    $('pick').textContent = I ? L('換一個檔案', 'Open another file') : L('選擇檔案', 'Choose file');
+    if (!I) { $('warns').innerHTML = ''; return; }
+    const s = I.stats, b = I.box, rows = [], W = [];
+    const KIND = { mesh: L('網格', 'Mesh'), points: L('點雲', 'Point cloud'), splat: L('高斯潑濺', 'Gaussian splats') };
+    $('fname').textContent = I.name;
+    rows.push([L('類型', 'Type'), KIND[s.kind] + ' · .' + s.ext + (s.sub ? ' ' + s.sub : '')]);
+    rows.push([L('檔案大小', 'File size'), fmtMB(I.size)]);
+    rows.push([L('寬 × 深 × 高', 'W × D × H'), `${fmtLen(b.dim[0])} × ${fmtLen(b.dim[2])} × ${fmtLen(b.dim[1])}`]);
+    if (s.kind === 'mesh') {
+      rows.push([L('三角面', 'Triangles'), fmtN(s.tris)]);
+      rows.push([L('頂點', 'Vertices'), fmtN(s.verts)]);
+      rows.push([L('物件 / 材質', 'Objects / materials'), `${s.meshes} / ${s.mats}`]);
+      rows.push([L('貼圖', 'Textures'), s.texCount ? L(`${s.texCount} 張，最大 ${s.maxTex}`, `${s.texCount}, largest ${s.maxTex}`) : L('沒有', 'none')]);
+      rows.push(['UV', s.noUV ? L(`${s.noUV} 個物件沒有`, `missing on ${s.noUV}`) : L('有', 'yes')]);
+      if (s.vcol) rows.push([L('頂點色', 'Vertex colours'), L('有', 'yes')]);
+      if (s.anims) rows.push([L('動畫', 'Animations'), String(s.anims)]);
+    } else if (s.kind === 'points') {
+      rows.push([L('點數', 'Points'), fmtN(s.count)]);
+      rows.push([L('顏色', 'Colours'), s.colors ? L('有', 'yes') : L('沒有', 'none')]);
+    } else {
+      rows.push([L('高斯數', 'Splats'), fmtN(s.count)]);
+      rows.push([L('隨角度變色', 'View-dependent colour'), s.sh ? L(`有（${s.sh} 階，預覽不顯示）`, `yes (degree ${s.sh}, not shown here)`) : L('沒有', 'none')]);
+    }
+    rows.push([L('地板格線', 'Floor grid'), L('每格 ', '') + fmtCell(I.cell) + L('', ' per square')]);
+    $('facts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v.replace(/</g, '&lt;')}</dd>`).join('');
+    // 提醒
+    if (b.robust) W.push(L('尺寸已去掉最外圍 1% 的飄浮雜點。', 'Size ignores the outermost 1% of stray points.'));
+    if (s.unit && Math.abs(s.unit - 0.01) > 1e-9) W.push(L(`這個 FBX 的單位是 ${(s.unit * 100).toFixed(2).replace(/\.?0+$/, '')} 公分，已換算成公尺。`, `This FBX’s unit is ${(s.unit * 100).toFixed(2).replace(/\.?0+$/, '')} cm; converted to metres.`));
+    const big = Math.max(...b.dim);
+    if (big < 0.05) W.push(L('模型不到 5 公分，可能是單位錯了（公分當公尺），進 Unreal 會很小。', 'Under 5 cm across: the units may be off, and it will be tiny in Unreal.'));
+    if (big > 2000) W.push(L('模型超過 2 公里，可能是單位錯了（公尺當公分），或有離很遠的雜點。', 'Over 2 km across: the units may be off, or there are far-away stray points.'));
+    const off = Math.hypot(b.ctr[0], b.ctr[2]);
+    if (off > Math.max(10, b.diag * 2)) W.push(L(`模型離原點約 ${fmtLen(off)}，匯入 Unreal 後可能在畫面外，先移到原點附近比較好找。`, `The model sits about ${fmtLen(off)} from the origin and may be off-screen in Unreal. Move it near the origin.`));
+    if (s.kind === 'mesh') {
+      if (s.noUV) W.push(L('有物件沒有 UV，貼圖貼不上去，在 Unreal 也沒辦法烘光照貼圖。', 'Some objects have no UVs, so textures and lightmaps won’t work.'));
+      if (s.tris > 2e6) W.push(L(`面數很高（${fmtN(s.tris)}），在 Unreal 裡建議開 Nanite，或先減面。`, `High polygon count (${fmtN(s.tris)}). Turn on Nanite in Unreal or reduce it first.`));
+      if (s.bigTex) W.push(L(`有 ${s.bigTex} 張貼圖大於 4096，很吃記憶體，可以考慮縮小。`, `${s.bigTex} texture(s) larger than 4096 use a lot of memory; consider shrinking them.`));
+      if (s.noNormal) W.push(L('檔案裡沒有法線，這裡是自動算的，在 Unreal 也會重算。', 'No normals in the file; they were computed here, and Unreal will compute them too.'));
+    }
+    if (s.missing && s.missing.length) W.push(L(`缺少：${s.missing.join('、')}。把整個資料夾或 .zip 一起拖進來才看得到貼圖。`, `Missing: ${s.missing.join(', ')}. Drop the whole folder or a .zip to see the textures.`));
+    if (s.kind === 'splat') W.push(L('Unreal 要裝高斯潑濺外掛才讀得進去。', 'Unreal needs a Gaussian splat plugin to import this.'));
+    if (s.kind === 'points') W.push(L('這是點雲，沒有面。要進 Unreal 當模型，得先在 Blender 或 RealityScan 轉成網格。', 'This is a point cloud with no faces. To use it as a model in Unreal, mesh it in Blender or RealityScan first.'));
+    $('warns').innerHTML = W.map(t => `<li>${t.replace(/</g, '&lt;')}</li>`).join('');
+    $('upBtn').textContent = L('換向上軸（目前 ', 'Change up axis (now ') + L(UPS[upIdx].zh, UPS[upIdx].en) + L('）', ')');
+  }
+  onLang(() => { setInfo(content ? info : null); });
+
+  // ---------- 操作 ----------
+  const fileIn = $('file');
+  const pick = () => fileIn.click();
+  drop.addEventListener('click', pick);
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  $('pick').addEventListener('click', pick);
+  fileIn.addEventListener('change', () => { const fs = Array.from(fileIn.files || []).map(f => ({ name: f.name, path: f.name, file: f })); fileIn.value = ''; openFiles(fs); });
+  let dragN = 0;
+  window.addEventListener('dragenter', e => { e.preventDefault(); dragN++; stage.classList.add('over'); });
+  window.addEventListener('dragleave', e => { e.preventDefault(); if (--dragN <= 0) { dragN = 0; stage.classList.remove('over'); } });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', async e => { e.preventDefault(); dragN = 0; stage.classList.remove('over'); openFiles(await collect(e.dataTransfer)); });
+  $('upBtn').addEventListener('click', () => { if (!content) return; upIdx = (upIdx + 1) % UPS.length; applyUp(true); });
+  $('resetBtn').addEventListener('click', resetView);
+  renderer.domElement.addEventListener('dblclick', resetView);
+  document.querySelectorAll('#look button').forEach(b => b.addEventListener('click', () => setLook(b.dataset.look)));
+
+  // ---------- 分享 ----------
+  const shareUrl = /^https?:/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : 'https://anikicustom.github.io/tools/viewer/';
+  $('shLine').href = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+  $('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+  $('copyLink').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(L('拖進來就能看的 3D 檢視器', 'Drop-in 3D viewer') + ' ' + shareUrl); $('msg').textContent = L('連結已複製。', 'Link copied.'); }
+    catch { $('msg').textContent = shareUrl; }
+  });
+
+  function loop() {
+    requestAnimationFrame(loop);
+    if (lost) return;
+    if (controls.update()) dirty = true;
+    if (splatObj) sortSplats();
+    if (dirty) { dirty = false; renderer.render(scene, camera); }
+  }
+  loop();
+  window.__vwReady = true;
+  window.__vw = { openFiles, get info() { return info; }, camera, controls, renderer, scene };
+}
+</script>
+</body>
+</html>

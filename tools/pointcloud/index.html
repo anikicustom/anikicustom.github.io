@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>照片變 3D 點雲</title>
+<meta name="claude:search" content="一個在瀏覽器裡把一張照片變成 3D 點雲的體驗頁。丟進一張照片，AI 會估算每個像素的深度，畫面上的彩色點雲會左右搖擺，也可以用滑鼠或手指轉動，再下載 .ply 檔匯入 Blender。深色背景、點雲占滿畫面，下方是深度強度、點的大小等滑桿。類似 3D 照片、單張照片深度估計的小工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#141b24;--line:#243040;--ink:#eef3f8;--mute:#9fb0c2;--acc:#ffb547;--acc2:#4fd1c5;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header{padding:14px 18px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;max-width:1400px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:700;letter-spacing:.01em}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{max-width:1400px;margin:0 auto;padding:0 12px 24px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;height:min(72vh,760px);min-height:340px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#172231 0%,#0b0f14 70%);border:1px solid var(--line)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer}
+#drop.hide{display:none}
+#drop .box{border:2px dashed #3a4a5e;border-radius:16px;padding:32px 26px;max-width:440px;background:rgba(11,15,20,.6)}
+#drop.over .box{border-color:var(--acc);background:rgba(255,181,71,.08)}
+#drop strong{display:block;font-size:22px;margin-bottom:6px}
+#drop span{color:var(--mute);font-size:15px}
+#busy{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(11,15,20,.85);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:none}
+#busy.on{display:block}
+#bar{height:6px;border-radius:3px;background:#243040;margin-top:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc2);transition:width .2s}
+#hint{position:absolute;top:10px;left:12px;font-size:13px;color:var(--mute);background:rgba(11,15,20,.7);padding:4px 10px;border-radius:20px;display:none}
+#hint.on{display:block}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.row label{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px}
+.row label b{font-weight:500;color:var(--acc)}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+select{width:100%;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;background:#0e141c;color:var(--ink);border:1px solid var(--line)}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#1c2633;color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:#1a1205;border-color:var(--acc);font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,#drop:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns .pri{grid-column:1/-1}
+.share{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.share a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#1c2633;color:var(--ink);text-decoration:none;font-size:16px}
+.share a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.share .lbl{width:100%;font-size:14px;color:var(--mute)}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.thumbs figure{margin:0}
+.thumbs canvas{width:100%;border-radius:8px;background:#0e141c;display:block;aspect-ratio:4/3;object-fit:contain}
+.thumbs figcaption{font-size:13px;color:var(--mute);margin-top:2px}
+#msg{font-size:14px;color:var(--mute);min-height:1.4em}
+#msg.bad{color:var(--bad)}
+section.info{max-width:1400px;margin:0 auto;padding:4px 18px 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;color:var(--mute);font-size:15px}
+section.info h2{color:var(--ink);font-size:18px;margin:0 0 4px;font-weight:500}
+section.info p{margin:0}
+.info em{color:var(--acc);font-style:normal}
+footer{max-width:1400px;margin:0 auto;padding:0 18px 28px;color:var(--mute);font-size:13px}
+footer summary{cursor:pointer;min-height:32px}
+footer ul{margin:4px 0 0;padding-left:20px}
+@media (prefers-reduced-motion:reduce){#bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>照片變 3D 點雲</h1>
+  <p>丟一張照片進來，AI 會猜出每個像素離鏡頭多遠，把照片撐成一團可以轉動的 3D 點。</p>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="hint">拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移</div>
+    <div id="drop" tabindex="0" role="button" aria-label="選擇照片">
+      <div class="box">
+        <strong>把照片拖進來</strong>
+        <span>或點這裡選一張（手機可直接拍照）<br>JPG、PNG、WebP 都可以</span>
+      </div>
+    </div>
+    <div id="busy"><span id="busyText">準備中…</span><div id="bar"><i></i></div></div>
+  </div>
+
+  <aside>
+    <div class="row">
+      <label for="strength">深度強度 <b id="strengthV">1.0</b></label>
+      <input id="strength" type="range" min="0.2" max="2.5" step="0.1" value="1">
+    </div>
+    <div class="row">
+      <label for="psize">點的大小 <b id="psizeV">1.2</b></label>
+      <input id="psize" type="range" min="0.4" max="4" step="0.1" value="1.2">
+    </div>
+    <div class="row">
+      <label for="sky">去掉最遠的部分（天空、背景） <b id="skyV">3%</b></label>
+      <input id="sky" type="range" min="0" max="40" step="1" value="3">
+    </div>
+    <div class="row">
+      <label for="density">點雲密度</label>
+      <select id="density">
+        <option value="256">少（約 4 萬點，手機順）</option>
+        <option value="400" selected>中（約 10 萬點）</option>
+        <option value="640">多（約 25 萬點）</option>
+        <option value="900">很多（約 50 萬點，電腦用）</option>
+      </select>
+    </div>
+    <label class="chk"><input id="swing" type="checkbox" checked> 自動左右搖擺</label>
+    <div class="btns">
+      <button id="savePly" class="pri" disabled>下載點雲 .ply</button>
+      <button id="saveDepth" disabled>下載深度圖</button>
+      <button id="pick">換一張照片</button>
+    </div>
+    <div class="share">
+      <span class="lbl">覺得好玩？分享給朋友</span>
+      <button id="copyLink">複製連結</button>
+      <a id="shLine" href="#" target="_blank" rel="noopener">LINE</a>
+      <a id="shFb" href="#" target="_blank" rel="noopener">Facebook</a>
+    </div>
+    <div id="msg" role="status"></div>
+    <div class="thumbs">
+      <figure><canvas id="tPhoto" width="320" height="240"></canvas><figcaption>原始照片</figcaption></figure>
+      <figure><canvas id="tDepth" width="320" height="240"></canvas><figcaption>深度圖（越亮越近）</figcaption></figure>
+    </div>
+  </aside>
+</main>
+
+<section class="info">
+  <div><h2>剛剛發生了什麼</h2><p>照片只有平面的顏色。這裡用的 AI 模型叫 <em>Depth Anything V2</em>，它看過大量照片，學會「從一張圖猜遠近」。我們把每個像素依照猜出來的距離往後推，就得到一團有前後關係的彩色點。</p></div>
+  <div><h2>為什麼轉到側面會破</h2><p>相機只拍到正面，物體背後完全沒有資料，所以轉太多角度會看到一片片「紙板」。要補齊背面，就要用多張照片或生成式 3D 模型，這就是下一步的主題。</p></div>
+  <div><h2>拿進 Blender</h2><p>下載的 .ply 用 <em>File › Import › Stanford PLY</em> 匯入，已經是 Z 朝上。點雲本身不會被算圖，可以加 Geometry Nodes 的 Mesh to Points + Set Material 顯示，或當建模的參考。</p></div>
+  <div><h2>關於這頁</h2><p>全部在你的瀏覽器裡計算，照片不會上傳到任何地方。第一次開啟要下載約 27 MB 的模型，之後會快很多。</p></div>
+</section>
+
+<footer>
+  <p>製作日期：2026-12-12 · 最後更新：2026-12-12（v1.1）</p>
+  <details>
+    <summary>更新紀錄</summary>
+    <ul>
+      <li>v1.1（2026-12-12）：加上分享按鈕（複製連結、LINE、Facebook）。</li>
+      <li>v1.0（2026-12-12）：第一版。照片估深度、彩色點雲、下載 .ply 與深度圖。</li>
+    </ul>
+  </details>
+</footer>
+
+<input id="file" type="file" accept="image/*" hidden>
+
+<!-- 核心計算：不碰畫面，方便單獨測試 -->
+<script id="core">
+{
+  const P3 = {};
+  // 由深度圖 + 照片像素建點雲（three.js 座標：X 右、Y 上、相機看向 -Z）
+  // depth: Float32Array 逆深度（越大越近），dw×dh；rgba: 已縮成 w×h 的照片像素
+  P3.build = function (depth, dw, dh, rgba, w, h, o) {
+    const n = depth.length, tmp = Float32Array.from(depth).sort();
+    const lo = tmp[Math.floor(n * 0.01)], hi = tmp[Math.floor(n * 0.995)];
+    const span = (hi - lo) || 1;
+    const fovH = (o.fov || 60) * Math.PI / 180;
+    const f = 0.5 * Math.max(w, h) / Math.tan(fovH / 2);
+    const s = o.strength, cut = o.skyCut;
+    const zmin = 1 / 1.12;
+    const pos = new Float32Array(w * h * 3), col = new Uint8Array(w * h * 3), zc = new Float32Array(w * h);
+    let k = 0;
+    for (let j = 0; j < h; j++) {
+      const fy = (j + 0.5) / h * dh - 0.5, y0 = Math.max(0, Math.min(dh - 1, Math.floor(fy))), y1 = Math.min(dh - 1, y0 + 1), ty = Math.max(0, Math.min(1, fy - y0));
+      for (let i = 0; i < w; i++) {
+        const fx = (i + 0.5) / w * dw - 0.5, x0 = Math.max(0, Math.min(dw - 1, Math.floor(fx))), x1 = Math.min(dw - 1, x0 + 1), tx = Math.max(0, Math.min(1, fx - x0));
+        const d = (depth[y0 * dw + x0] * (1 - tx) + depth[y0 * dw + x1] * tx) * (1 - ty) + (depth[y1 * dw + x0] * (1 - tx) + depth[y1 * dw + x1] * tx) * ty;
+        let dn = (d - lo) / span; dn = dn < 0 ? 0 : dn > 1 ? 1 : dn;
+        if (dn < cut) continue;
+        const z = zmin + (1 / (0.12 + dn) - zmin) * s;
+        const p = (j * w + i) * 4;
+        pos[k * 3] = (i + 0.5 - w / 2) / f * z;
+        pos[k * 3 + 1] = -(j + 0.5 - h / 2) / f * z;
+        pos[k * 3 + 2] = -z;
+        col[k * 3] = rgba[p]; col[k * 3 + 1] = rgba[p + 1]; col[k * 3 + 2] = rgba[p + 2];
+        zc[k] = z; k++;
+      }
+    }
+    const zs = zc.slice(0, k).sort();
+    return { count: k, pos: pos.subarray(0, k * 3), col: col.subarray(0, k * 3), zc: zc.subarray(0, k), f, zMed: k ? zs[k >> 1] : 1, zMax: k ? zs[k - 1] : 1 };
+  };
+  // 二進位 PLY，轉成 Blender 座標（Z 朝上、相機看向 +Y），單位約公尺
+  P3.ply = function (c, scale) {
+    scale = scale || 2;
+    const head = new TextEncoder().encode(
+      "ply\nformat binary_little_endian 1.0\ncomment made with photo-to-3D point cloud page\nelement vertex " + c.count +
+      "\nproperty float x\nproperty float y\nproperty float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n");
+    const buf = new ArrayBuffer(head.length + c.count * 15), u8 = new Uint8Array(buf), dv = new DataView(buf);
+    u8.set(head);
+    let o = head.length;
+    for (let i = 0; i < c.count; i++) {
+      dv.setFloat32(o, c.pos[i * 3] * scale, true);
+      dv.setFloat32(o + 4, -c.pos[i * 3 + 2] * scale, true);
+      dv.setFloat32(o + 8, c.pos[i * 3 + 1] * scale, true);
+      u8[o + 12] = c.col[i * 3]; u8[o + 13] = c.col[i * 3 + 1]; u8[o + 14] = c.col[i * 3 + 2];
+      o += 15;
+    }
+    return u8;
+  };
+  // 不壓縮的 zip（某些檢視環境不能直接存 .ply）
+  const CRC = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
+  P3.zip = function (name, data) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < data.length; i++) crc = CRC[(crc ^ data[i]) & 255] ^ (crc >>> 8);
+    crc = (crc ^ 0xFFFFFFFF) >>> 0;
+    const nm = new TextEncoder().encode(name), sz = data.length;
+    const lh = new Uint8Array(30 + nm.length), ld = new DataView(lh.buffer);
+    ld.setUint32(0, 0x04034b50, true); ld.setUint16(4, 20, true); ld.setUint16(6, 0x0800, true);
+    ld.setUint32(14, crc, true); ld.setUint32(18, sz, true); ld.setUint32(22, sz, true); ld.setUint16(26, nm.length, true); lh.set(nm, 30);
+    const ch = new Uint8Array(46 + nm.length), cd = new DataView(ch.buffer);
+    cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true);
+    cd.setUint32(16, crc, true); cd.setUint32(20, sz, true); cd.setUint32(24, sz, true); cd.setUint16(28, nm.length, true); ch.set(nm, 46);
+    const end = new Uint8Array(22), ed = new DataView(end.buffer);
+    ed.setUint32(0, 0x06054b50, true); ed.setUint16(8, 1, true); ed.setUint16(10, 1, true);
+    ed.setUint32(12, ch.length, true); ed.setUint32(16, lh.length + sz, true);
+    const out = new Uint8Array(lh.length + sz + ch.length + 22);
+    out.set(lh, 0); out.set(data, lh.length); out.set(ch, lh.length + sz); out.set(end, lh.length + sz + ch.length);
+    return out;
+  };
+  globalThis.P3 = P3;
+}
+</script>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+  const TF_VER = '3.8.1';
+  const TF_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TF_VER}/dist/transformers.min.js`;
+  const MODEL = 'onnx-community/depth-anything-v2-small';
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), drop = $('drop'), busy = $('busy'), busyText = $('busyText');
+  const bar = document.querySelector('#bar i');
+  const msg = (t, bad) => { $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ''; };
+  const showBusy = (t, p) => { busy.classList.add('on'); busyText.textContent = t; bar.style.width = p == null ? '0' : Math.round(p * 100) + '%'; };
+  const hideBusy = () => busy.classList.remove('on');
+  const fmtMB = b => (b / 1048576).toFixed(1) + ' MB';
+
+  // ---------- 3D 畫面 ----------
+  const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 200);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uSize: { value: 1.2 }, uScale: { value: 1 } },
+    vertexShader: `attribute vec3 rgb; attribute float zc; uniform float uSize; uniform float uScale; varying vec3 vC;
+      void main(){ vC = rgb; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(uSize * zc * uScale / max(-mv.z, 0.001), 1.0, 64.0); }`,
+    fragmentShader: `varying vec3 vC; void main(){ vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(vC, 1.0); }`
+  });
+  let points = null, cloud = null, frontPos = new THREE.Vector3(), target = new THREE.Vector3(), swingT0 = 0;
+
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    updateScale();
+  }
+  function updateScale() {
+    if (!cloud) return;
+    const hpx = renderer.domElement.height;
+    mat.uniforms.uScale.value = (hpx / 2) * camera.projectionMatrix.elements[5] / cloud.f;
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  function show(c, keepView) {
+    if (points) { scene.remove(points); points.geometry.dispose(); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3));
+    g.setAttribute('rgb', new THREE.BufferAttribute(c.col, 3, true));
+    g.setAttribute('zc', new THREE.BufferAttribute(c.zc, 1));
+    points = new THREE.Points(g, mat); points.frustumCulled = false;
+    scene.add(points); cloud = c;
+    if (!keepView) {
+      const { w, h } = photo;
+      const vfov = 2 * Math.atan((h / 2) / c.f) * 180 / Math.PI;
+      camera.fov = Math.min(90, vfov * 1.08 * Math.max(1, (w / h) / camera.aspect));
+      camera.updateProjectionMatrix();
+      target.set(0, 0, -c.zMed);
+      frontPos.set(0, 0, 0);
+      camera.position.copy(frontPos); controls.target.copy(target); controls.update();
+      swingT0 = performance.now();
+    }
+    updateScale();
+  }
+
+  const swingBox = $('swing');
+  controls.addEventListener('start', () => { swingBox.checked = false; });
+  swingBox.addEventListener('change', () => { if (swingBox.checked && cloud) { camera.position.copy(frontPos); controls.target.copy(target); swingT0 = performance.now(); } });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) swingBox.checked = false;
+
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (cloud && swingBox.checked) {
+      const a = (t - swingT0) / 1000, r = target.z * -1;
+      const yaw = Math.sin(a * 0.9) * 0.32, pitch = Math.sin(a * 0.45) * 0.08;
+      camera.position.set(Math.sin(yaw) * r * Math.cos(pitch), Math.sin(pitch) * r, target.z + Math.cos(yaw) * r * Math.cos(pitch));
+      camera.lookAt(target);
+    } else controls.update();
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(loop);
+
+  // ---------- AI 模型 ----------
+  let pipeP = null, mode = null;
+  async function okFetch(url) { try { const r = await fetch(url, { cache: 'no-store' }); return r.ok; } catch { return false; } }
+  async function cacheOK() { try { if (!('caches' in self)) return false; await caches.open('p3-test'); return true; } catch { return false; } }
+
+  async function localModelBytes(base) {
+    const parts = [1, 2].map(i => base + `model_b64/model_quantized.part${i}.b64.txt`);
+    const texts = [], tot = 36345068; let got = 0;
+    for (const u of parts) {
+      const r = await fetch(u); if (!r.ok) throw new Error('模型檔讀取失敗 ' + r.status);
+      const rd = r.body.getReader(), dec = new TextDecoder(); let t = '';
+      for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; t += dec.decode(value, { stream: true });
+        showBusy(`下載 AI 模型中（第一次才需要）… ${fmtMB(got * 0.75)} / ${fmtMB(tot * 0.75)}`, got / tot); }
+      texts.push(t.trim());
+    }
+    showBusy('解開模型…', 1);
+    const n = texts.reduce((a, t) => a + t.length / 4 * 3 - (t.endsWith('==') ? 2 : t.endsWith('=') ? 1 : 0), 0);
+    const out = new Uint8Array(n); let o = 0;
+    for (const t of texts) for (let i = 0; i < t.length; i += 4 * 262144) {
+      const bin = atob(t.slice(i, i + 4 * 262144));
+      for (let j = 0; j < bin.length; j++) out[o++] = bin.charCodeAt(j);
+    }
+    return out;
+  }
+
+  async function makePipe(T, device, dtype, files) {
+    const prog = {};
+    return T.pipeline('depth-estimation', MODEL, {
+      device, dtype,
+      progress_callback: e => {
+        if (e.status === 'progress' && e.total) {
+          prog[e.file] = [e.loaded, e.total];
+          let l = 0, s = 0; for (const k in prog) { l += prog[k][0]; s += prog[k][1]; }
+          showBusy(`下載 AI 模型中（第一次才需要）… ${fmtMB(l)} / ${fmtMB(s)}`, l / s);
+        }
+      }
+    });
+  }
+
+  function loadModel() {
+    if (pipeP) return pipeP;
+    pipeP = (async () => {
+      showBusy('載入 AI 工具…', 0);
+      const T = await import(TF_URL);
+      const base = new URL('./', location.href).href;
+      const localModel = await okFetch(base + 'models/' + MODEL + '/config.json');
+      const localOrt = await okFetch(base + 'ort/ort-wasm-simd-threaded.jsep.mjs');
+      T.env.useBrowserCache = await cacheOK();
+      T.env.backends.onnx.wasm.wasmPaths = localOrt ? base + 'ort/' : `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TF_VER}/dist/`;
+      if (localModel) {
+        // 放在 Claude 頁面裡時：模型以 base64 文字分兩段跟著網頁一起提供，這裡組回去
+        T.env.allowLocalModels = true; T.env.allowRemoteModels = false; T.env.localModelPath = base + 'models/';
+        T.env.useBrowserCache = false; T.env.useCustomCache = true;
+        let bytesP = null;
+        T.env.customCache = {
+          match: async key => { if (!String(key).endsWith('model_quantized.onnx')) return undefined;
+            const b = await (bytesP = bytesP || localModelBytes(base)); return new Response(b, { headers: { 'content-length': String(b.length) } }); },
+          put: async () => { }
+        };
+      }
+      else { T.env.allowLocalModels = false; T.env.allowRemoteModels = true; }
+      let gpu = false;
+      if (!localModel && navigator.gpu) { try { gpu = !!(await navigator.gpu.requestAdapter()); } catch { } }
+      if (gpu) {
+        try { const p = await makePipe(T, 'webgpu', 'fp16'); mode = 'WebGPU'; return { T, p, fallback: () => makePipe(T, 'wasm', 'q8') }; }
+        catch (e) { console.warn('WebGPU 失敗，改用 CPU', e); }
+      }
+      const p = await makePipe(T, 'wasm', 'q8'); mode = 'CPU';
+      return { T, p };
+    })();
+    pipeP.catch(e => { pipeP = null; hideBusy(); msg('AI 模型載入失敗：' + (e && e.message || e) + '。請檢查網路後重新整理。', true); });
+    return pipeP;
+  }
+
+  // ---------- 照片 ----------
+  let photo = null, depthRaw = null;
+  const work = document.createElement('canvas');
+
+  async function readImage(file) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch {
+      return await new Promise((res, rej) => { const im = new Image(); const u = URL.createObjectURL(file); im.onload = () => { res(im); }; im.onerror = () => rej(new Error('decode')); im.src = u; });
+    }
+  }
+
+  function drawThumb(cv, src) {
+    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const sw = src.width, sh = src.height, k = Math.min(W / sw, H / sh);
+    ctx.drawImage(src, (W - sw * k) / 2, (H - sh * k) / 2, sw * k, sh * k);
+  }
+
+  function depthCanvas() {
+    const { data, w, h } = depthRaw, n = data.length, t = Float32Array.from(data).sort();
+    const lo = t[Math.floor(n * 0.01)], hi = t[Math.floor(n * 0.995)], sp = (hi - lo) || 1;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(w, h);
+    for (let i = 0; i < n; i++) { let v = (data[i] - lo) / sp; v = v < 0 ? 0 : v > 1 ? 1 : v; const g = Math.round(v * 255); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = g; im.data[i * 4 + 3] = 255; }
+    ctx.putImageData(im, 0, 0); return cv;
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    if (file.type && !file.type.startsWith('image/')) { msg('這不是圖片檔，請換一張 JPG 或 PNG。', true); return; }
+    msg('');
+    let bmp;
+    try { bmp = await readImage(file); }
+    catch { msg('瀏覽器讀不了這個格式（例如 iPhone 的 HEIC）。請改用 JPG 或 PNG，或先截圖再丟進來。', true); return; }
+    // 縮到長邊 1024 給 AI，另存一份照片像素
+    const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+    work.width = Math.round(bmp.width * k); work.height = Math.round(bmp.height * k);
+    work.getContext('2d').drawImage(bmp, 0, 0, work.width, work.height);
+    drawThumb($('tPhoto'), work);
+    drop.classList.add('hide');
+    try {
+      const { T, p, fallback } = await loadModel();
+      showBusy('AI 正在估算深度…', 1);
+      await new Promise(r => setTimeout(r, 60));
+      const img = T.RawImage.fromCanvas(work);
+      let out;
+      try { out = await p(img); }
+      catch (e) {
+        if (!fallback) throw e;
+        console.warn('WebGPU 推論失敗，改用 CPU', e); showBusy('改用 CPU 計算…', 1);
+        const p2 = await fallback(); pipeP = Promise.resolve({ T, p: p2 }); mode = 'CPU'; out = await p2(img);
+      }
+      const r = Array.isArray(out) ? out[0] : out;
+      const t = r.predicted_depth, dims = t.dims;
+      depthRaw = { data: Float32Array.from(t.data), w: dims[dims.length - 1], h: dims[dims.length - 2] };
+      photo = { w: work.width, h: work.height, src: work };
+      drawThumb($('tDepth'), depthCanvas());
+      rebuild(false);
+      hideBusy();
+      $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 6000);
+      $('savePly').disabled = $('saveDepth').disabled = false;
+      msg(`完成：${cloud.count.toLocaleString()} 個點（用 ${mode} 計算）`);
+    } catch (e) {
+      console.error(e); hideBusy(); drop.classList.remove('hide');
+      msg('計算失敗：' + (e && e.message || e), true);
+    }
+  }
+
+  function rebuild(keepView) {
+    if (!depthRaw) return;
+    const side = +$('density').value;
+    const k = Math.min(1, side / Math.max(photo.w, photo.h));
+    const w = Math.max(2, Math.round(photo.w * k)), h = Math.max(2, Math.round(photo.h * k));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'); ctx.drawImage(photo.src, 0, 0, w, h);
+    const rgba = ctx.getImageData(0, 0, w, h).data;
+    const c = P3.build(depthRaw.data, depthRaw.w, depthRaw.h, rgba, w, h, { strength: +$('strength').value, skyCut: +$('sky').value / 100, fov: 60 });
+    show(c, keepView);
+    if (keepView) msg(`${c.count.toLocaleString()} 個點`);
+  }
+
+  // ---------- 控制項 ----------
+  const bind = (id, fmt, fn) => { const el = $(id), v = $(id + 'V'); const upd = () => { if (v) v.textContent = fmt(+el.value); fn(); }; el.addEventListener('input', upd); };
+  let rt = 0; const later = () => { clearTimeout(rt); rt = setTimeout(() => rebuild(true), 60); };
+  bind('strength', x => x.toFixed(1), later);
+  bind('sky', x => x + '%', later);
+  bind('psize', x => x.toFixed(1), () => { mat.uniforms.uSize.value = +$('psize').value; });
+  $('density').addEventListener('change', () => rebuild(true));
+
+  const file = $('file');
+  const pick = () => file.click();
+  drop.addEventListener('click', pick);
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  $('pick').addEventListener('click', pick);
+  file.addEventListener('change', () => { handleFile(file.files[0]); file.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hide'); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); if (ev === 'dragleave' && cloud) drop.classList.add('hide'); }));
+  stage.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) handleFile(f); else if (cloud) drop.classList.add('hide'); });
+  window.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/')); if (it) handleFile(it.getAsFile()); });
+
+  // ---------- 下載 ----------
+  // 在 Claude 的頁面裡要透過平台存檔（不收 .ply，所以包成 .zip）；一般網頁直接下載
+  async function save(name, data) {
+    if (window.claude && typeof window.claude.use === 'function') {
+      let dl = null; try { dl = await window.claude.use('downloads'); } catch { }
+      if (!dl) { msg('這個檢視不能下載檔案，請改用電腦瀏覽器開啟這一頁。', true); return; }
+      let fname = name, body = data;
+      if (name.endsWith('.ply')) { fname = name.replace(/\.ply$/, '.zip'); body = P3.zip(name, data); }
+      try { await dl.save({ filename: fname, data: new Blob([body]) }); msg('已存檔：' + fname + (fname !== name ? '（解壓縮後就是 .ply）' : '')); }
+      catch (e) { if (e && e.code !== 'declined') msg('存檔沒有成功（' + (e.code || e.message || e) + '）', true); }
+      return;
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    msg('已下載：' + name);
+  }
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+  $('savePly').addEventListener('click', () => { if (cloud) save(`pointcloud_${stamp()}.ply`, P3.ply(cloud, 2)); });
+  $('saveDepth').addEventListener('click', () => { if (!depthRaw) return; depthCanvas().toBlob(async b => save(`depth_${stamp()}.png`, new Uint8Array(await b.arrayBuffer())), 'image/png'); });
+
+  // ---------- 分享 ----------
+  const PAGE_URL = 'https://claude.ai/artifact/QYBVTem7Ezx4qTT9DmJBts';
+  const shareUrl = (!window.claude && /^https?:/.test(location.protocol)) ? location.href.split('#')[0] : PAGE_URL;
+  const shareText = '丟一張照片，馬上變成可以轉的 3D 點雲';
+  $('shLine').href = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+  $('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+  $('copyLink').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(shareText + ' ' + shareUrl); msg('連結已複製，貼給朋友就可以了。'); }
+    catch { msg('沒辦法自動複製，請手動複製這個網址：' + shareUrl); }
+  });
+
+  // 開頁就先開始下載模型，學生選照片時多半已經好了
+  loadModel().then(() => { if (!photo) hideBusy(); }).catch(() => { });
+}
+</script>
+</body>
+</html>

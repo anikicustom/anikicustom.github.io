@@ -15,11 +15,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 header{max-width:1100px;margin:0 auto;padding:56px 20px 28px}
 h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 12px}
 header p{margin:0;color:var(--mute);max-width:60ch}
-main{max-width:1100px;margin:0 auto;padding:0 20px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+main{max-width:1100px;margin:0 auto;padding:0 20px 40px}
+main section{margin:0 0 36px}
+main h2.sec{font-size:22px;margin:0 0 4px}
+main p.secp{margin:0 0 14px;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.card .tag{align-self:flex-start;font-size:12px;color:var(--acc2);border:1px solid var(--line);border-radius:999px;padding:0 10px}
 a.card{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:180px}
 a.card:hover{border-color:var(--acc)}
 a.card:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
-.card h2{margin:0;font-size:21px}
+.card h3{margin:0;font-size:21px}
 .card p{margin:0;color:var(--mute);font-size:15px;flex:1}
 .card .meta{font-size:13px;color:var(--acc)}
 .soon{padding:20px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);display:grid;place-items:center;min-height:180px;text-align:center}
@@ -64,17 +69,28 @@ header{position:relative;padding-right:96px}
 </script>
 <script>
 {
-  // 新工具加在這裡：name/desc 中文、name_en/desc_en 英文、href 路徑、updated 最後更新、ver 版本
+  // 新作品加在這裡：cat 'tool'（工具）或 'play'（遊戲與互動）；tag/tag_en 小標籤；name/desc 中文、name_en/desc_en 英文；href 路徑；updated 最後更新；ver 版本
   const tools = [
-    { name: '照片變 3D 點雲', name_en: 'Photo to 3D', desc: '丟一張照片，AI 估算深度，變成可以轉動的 3D，可下載點雲、網格、高斯潑濺匯入 Blender。', desc_en: 'Drop in a photo, AI estimates depth and turns it into 3D you can spin. Download a point cloud, mesh or Gaussian splats for Blender.', href: 'tools/pointcloud/', updated: '2026-12-12', ver: 'v1.6' },
-    { name: '3D 檢視器', name_en: '3D Viewer', desc: '把模型拖進來看一眼：尺寸、面數、貼圖對不對，確認了再進 Unreal。網格、點雲、高斯潑濺都能看。', desc_en: 'Drop a model in to check its size, polygon count and textures before it goes into Unreal. Works with meshes, point clouds and Gaussian splats.', href: 'tools/viewer/', updated: '2026-12-12', ver: 'v1.0' },
-    { name: '居家空氣流動規劃器', name_en: 'Home Airflow Planner', desc: '畫出自家格局，放上新風機、清淨機或抽油煙機，看空氣怎麼流、哪個房間 CO₂ 會悶，比較不同方案的效果和花費。', desc_en: 'Sketch a floor plan, add a fresh-air unit, purifier or range hood, and see how air moves, which room gets stuffy, and what each option costs. (Chinese only for now)', href: 'tools/airflow/', updated: '2026-12-12', ver: 'v1.0' }
+    { cat: 'tool', name: '照片變 3D 點雲', name_en: 'Photo to 3D', desc: '丟一張照片，AI 估算深度，變成可以轉動的 3D，可下載點雲、網格、高斯潑濺匯入 Blender。', desc_en: 'Drop in a photo, AI estimates depth and turns it into 3D you can spin. Download a point cloud, mesh or Gaussian splats for Blender.', href: 'tools/pointcloud/', updated: '2026-12-12', ver: 'v1.6' },
+    { cat: 'tool', name: '3D 檢視器', name_en: '3D Viewer', desc: '把模型拖進來看一眼：尺寸、面數、貼圖對不對，確認了再進 Unreal。網格、點雲、高斯潑濺都能看。', desc_en: 'Drop a model in to check its size, polygon count and textures before it goes into Unreal. Works with meshes, point clouds and Gaussian splats.', href: 'tools/viewer/', updated: '2026-12-12', ver: 'v1.0' },
+    { cat: 'tool', name: '居家空氣流動規劃器', name_en: 'Home Airflow Planner', desc: '畫出自家格局，放上新風機、清淨機或抽油煙機，看空氣怎麼流、哪個房間 CO₂ 會悶，比較不同方案的效果和花費。', desc_en: 'Sketch a floor plan, add a fresh-air unit, purifier or range hood, and see how air moves, which room gets stuffy, and what each option costs. (Chinese only for now)', href: 'tools/airflow/', updated: '2026-12-12', ver: 'v1.0' },
+    { cat: 'tool', name: '序列圖轉 MP4', name_en: 'Image Sequence to MP4', desc: '把 Unreal Movie Render Queue 輸出的序列圖資料夾拖進來，在瀏覽器裡直接壓成 MP4，圖片不會上傳。', desc_en: 'Drop in the image sequence from Unreal Movie Render Queue and encode it to MP4 right in your browser. Nothing is uploaded. (Chinese only for now)', href: 'tools/seq2mp4/', updated: '2026-12-13', ver: 'v1.0' },
+    { cat: 'tool', name: 'Low Poly 色票產生器', name_en: 'Low Poly Palette Maker', desc: '上傳 Low Poly 設計圖，自動抓出 16 色，做成 4×4 色票貼圖，模型 UV 對到格子就能上色。', desc_en: 'Upload a low-poly concept image, pick 16 colours automatically and get a 4×4 palette texture to colour your model by UV. (Chinese only for now)', href: 'tools/lowpoly-palette/', updated: '2026-12-13', ver: 'v1.0' },
+    { cat: 'tool', tag: '互動工具', tag_en: 'Interactive', name: 'VRoid 直播小舞台', name_en: 'VRoid Mini Stage', desc: '讓 VRoid 角色在瀏覽器裡動起來：切表情、嘴型、揮手點頭，可開攝影機追蹤表情，錄成 .vrma 帶進 Blender。', desc_en: 'Bring a VRoid character to life in the browser: expressions, mouth shapes, waves and nods, optional webcam tracking, and record a .vrma for Blender. (Chinese only for now)', href: 'tools/vroid-stage/', updated: '2026-12-13', ver: 'v1.0' },
+    { cat: 'play', tag: '小遊戲', tag_en: 'Mini game', name: '拆除大隊', name_en: 'Demolition Crew', desc: '第一人稱拆除小遊戲：鉚釘槍加爆破彈，90 秒內拆光目標。也能拖入自己用 Blender 切好的模型來拆。需要鍵盤和滑鼠。', desc_en: 'First-person demolition: rivet gun and blast charges, clear the targets in 90 seconds, or drop in your own fractured Blender model. Keyboard and mouse needed. (Chinese only for now)', href: 'play/demolition/', updated: '2026-12-13', ver: 'v1.0' },
+    { cat: 'play', tag: '互動展示', tag_en: 'Ambient scene', name: '萬芳醫院站街景', name_en: 'Wanfang Hospital Station Street', desc: '用程式搭出的 3D 街景，白天、夜晚、下雨切換，移動滑鼠環顧，可以全螢幕放著當會動的待機畫面。', desc_en: 'A procedurally built 3D street scene with day, night and rain. Move the mouse to look around, or leave it full screen as a living screensaver. (Chinese only for now)', href: 'play/wanfang-street/', updated: '2026-12-13', ver: 'v1.0' }
+  ];
+  const cats = [
+    { k: 'tool', name: '工具', name_en: 'Tools', sub: '打開就能拿來做事：轉檔、看模型、做貼圖、規劃空間。', sub_en: 'Open and get something done: convert, inspect, make textures, plan a space.' },
+    { k: 'play', name: '遊戲與互動', name_en: 'Games & interactive', sub: '拿來玩、拿來看的小作品。', sub_en: 'Small things to play with or just watch.' }
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const card = t => `<a class="card" href="${esc(t.href)}">${t.tag ? `<span class="tag">${esc(L(t.tag, t.tag_en))}</span>` : ''}<h3>${esc(L(t.name, t.name_en))}</h3><p>${esc(L(t.desc, t.desc_en))}</p><span class="meta">${esc(t.ver)} · ${L('更新於 ', 'updated ')}${esc(t.updated)}</span></a>`;
   const render = () => {
-    document.getElementById('list').innerHTML = tools.map(t =>
-      `<a class="card" href="${esc(t.href)}"><h2>${esc(L(t.name, t.name_en))}</h2><p>${esc(L(t.desc, t.desc_en))}</p><span class="meta">${esc(t.ver)} · ${L('更新於 ', 'updated ')}${esc(t.updated)}</span></a>`).join('')
-      + `<div class="soon">${L('更多工具陸續加入', 'More tools on the way')}</div>`;
+    document.getElementById('list').innerHTML = cats.map(c =>
+      `<section aria-labelledby="sec-${c.k}"><h2 class="sec" id="sec-${c.k}">${esc(L(c.name, c.name_en))}</h2><p class="secp">${esc(L(c.sub, c.sub_en))}</p><div class="grid">`
+      + tools.filter(t => t.cat === c.k).map(card).join('')
+      + `<div class="soon">${L('更多作品陸續加入', 'More on the way')}</div></div></section>`).join('');
     document.getElementById('updLbl').textContent = L('最後更新：', 'Last updated: ');
     document.getElementById('updated').textContent = tools.map(t => t.updated).sort().pop();
   };

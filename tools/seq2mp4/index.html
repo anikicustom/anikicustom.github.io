@@ -1,0 +1,579 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>序列圖轉 MP4</title>
+<meta name="description" content="把 Unreal Movie Render Queue 輸出的序列圖拖進來，在瀏覽器裡直接壓成 MP4，圖片不會上傳。">
+<script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+/* 網站版：分享列與頁尾（各頁共用） */
+.aniki-site{font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;color:inherit}
+.aniki-site .share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.aniki-site .share a,.aniki-site .share button{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.aniki-site .share a:hover,.aniki-site .share button:hover{border-color:currentColor}
+.aniki-site a:focus-visible,.aniki-site button:focus-visible,.aniki-site summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.aniki-site .lbl{opacity:.75;margin-right:4px}
+.aniki-site .said{opacity:.8;font-size:13px}
+.aniki-site .foot{opacity:.75;font-size:13px}
+.aniki-site .foot p{margin:0 0 4px}
+.aniki-site .foot a{color:inherit}
+.aniki-site summary{cursor:pointer;min-height:32px}
+.aniki-site ul{margin:4px 0 0;padding-left:20px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one centered work column; a film-gate drop zone, then a contact strip + settings, then the render result. */
+:root {
+  --bg: #e9ecef;
+  --panel: #f7f8f9;
+  --ink: #18212b;
+  --muted: #5b6672;
+  --line: #c9d0d7;
+  --accent: #c2410c;      /* tally-light orange: "recording / rendering" */
+  --accent-ink: #ffffff;
+  --ok: #2f7d4f;
+  --warn: #9a6400;
+  --gate: #20262d;        /* film gate frame */
+  --gate-ink: #dfe4e9;
+  --font-display: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  --font-body: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161b; --panel: #1a2027; --ink: #e6eaee; --muted: #9aa5b1; --line: #2e3740;
+    --accent: #f26b2a; --accent-ink: #160a03; --ok: #5cc28a; --warn: #e0a83a;
+    --gate: #0b0e11; --gate-ink: #c9d1d9; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161b; --panel: #1a2027; --ink: #e6eaee; --muted: #9aa5b1; --line: #2e3740;
+  --accent: #f26b2a; --accent-ink: #160a03; --ok: #5cc28a; --warn: #e0a83a;
+  --gate: #0b0e11; --gate-ink: #c9d1d9; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(26px, 5vw, 36px); margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* film gate drop zone */
+.gate {
+  position: relative; background: var(--gate); color: var(--gate-ink);
+  border-radius: 6px; padding: 30px 22px; display: grid; gap: 12px; justify-items: center; text-align: center;
+  cursor: pointer; outline: none; transition: box-shadow .15s;
+}
+.gate::before, .gate::after {
+  content: ""; position: absolute; left: 10px; right: 10px; height: 8px;
+  background-image: repeating-linear-gradient(90deg, var(--bg) 0 10px, transparent 10px 22px);
+  opacity: .5; border-radius: 2px;
+}
+.gate::before { top: 8px; } .gate::after { bottom: 8px; }
+.gate:focus-visible, .gate.over { box-shadow: 0 0 0 3px var(--accent); }
+.gate b { font-size: 18px; font-weight: 700; }
+.gate small { color: var(--gate-ink); opacity: .7; }
+.btn {
+  font: inherit; font-weight: 700; border: 0; border-radius: 4px; padding: 10px 18px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+}
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+.gate .btn.ghost { color: var(--gate-ink); border-color: color-mix(in srgb, var(--gate-ink) 40%, transparent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 16px; min-width: 0; }
+.panel h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.strip figure { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.strip .thumb { aspect-ratio: 16/9; max-width: 100%; background: var(--gate); border-radius: 3px; overflow: hidden; display: grid; place-items: center; }
+.strip img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.strip figcaption { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
+.facts div { display: grid; }
+.facts dt { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+.facts dd { margin: 0; font-family: var(--font-mono); font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.facts .calc { font-size: 13px; color: var(--muted); align-self: end; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+select, input[type="text"] {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; width: 100%;
+}
+select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint { font-size: 12px; color: var(--muted); }
+
+.notice { border-left: 3px solid var(--warn); padding: 6px 12px; font-size: 14px; background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.notice.err { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.meter { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .1s linear; }
+.status { font-size: 13px; color: var(--muted); }
+
+video { width: 100%; max-width: 100%; border-radius: 4px; background: #000; display: block; }
+.done { color: var(--ok); font-weight: 700; }
+
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; font-size: 14px; color: var(--muted); }
+.how p { margin: 0; }
+.how strong { color: var(--ink); display: block; }
+footer { font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>序列圖轉 MP4</h1>
+    <p class="lede">把 Unreal Movie Render Queue 輸出的序列圖資料夾拖進來，按一下就壓成 MP4。轉檔在你自己的瀏覽器裡完成，圖片不會上傳到任何地方。</p>
+  </header>
+
+  <div class="gate" id="gate" tabindex="0" role="button" aria-label="選擇或拖入序列圖資料夾">
+    <b>把序列圖資料夾拖到這裡</b>
+    <small>支援 JPG、PNG、BMP、WebP　·　例如 Saved/MovieRenders/ 裡的 LS_Walk.0000.jpeg ～ LS_Walk.0599.jpeg</small>
+    <div class="actions" style="justify-content:center">
+      <button class="btn ghost" id="pickDir" type="button">選擇資料夾</button>
+      <button class="btn ghost" id="pickFiles" type="button">選擇圖片檔</button>
+    </div>
+    <input type="file" id="dirInput" webkitdirectory multiple hidden>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/bmp,image/webp" multiple hidden>
+  </div>
+
+  <div class="notice err" id="noSupport" hidden>這個瀏覽器不支援影片編碼。請改用電腦版的 Chrome 或 Edge 開啟這個頁面。</div>
+
+  <section class="panel" id="setup" hidden>
+    <h2>序列圖</h2>
+    <div class="strip" id="strip"></div>
+    <dl class="facts">
+      <div><dt>張數</dt><dd id="fCount">–</dd></div>
+      <div><dt>尺寸</dt><dd id="fSize">–</dd></div>
+      <div><dt>片長</dt><dd id="fDur">–</dd></div>
+      <div class="calc mono" id="fCalc"></div>
+    </dl>
+    <div class="notice" id="warn" hidden></div>
+    <div class="fields">
+      <label for="fps">每秒張數（要跟 Sequencer 一樣）
+        <select id="fps">
+          <option value="24">24 fps</option>
+          <option value="25">25 fps</option>
+          <option value="30" selected>30 fps</option>
+          <option value="60">60 fps</option>
+        </select>
+      </label>
+      <label for="quality">畫質
+        <select id="quality">
+          <option value="0.08">標準（檔案較小，適合上傳 Moodle）</option>
+          <option value="0.15" selected>高</option>
+          <option value="0.25">最高（檔案很大）</option>
+        </select>
+      </label>
+      <label for="name">輸出檔名
+        <input type="text" id="name" value="學號_theme" spellcheck="false" autocomplete="off">
+        <span class="hint">會自動加上 .mp4</span>
+      </label>
+    </div>
+    <div class="actions">
+      <button class="btn" id="go" type="button">轉成 MP4</button>
+      <button class="btn ghost" id="cancel" type="button" hidden>取消</button>
+      <span class="status mono" id="status"></span>
+    </div>
+    <div class="meter" id="meterWrap" hidden><i id="meter"></i></div>
+  </section>
+
+  <section class="panel" id="result" hidden>
+    <h2>完成</h2>
+    <video id="video" controls playsinline></video>
+    <div class="actions">
+      <button class="btn" id="save" type="button">下載 MP4</button>
+      <span class="status" id="saveStatus"></span>
+    </div>
+  </section>
+
+  <section class="how" aria-label="使用方式">
+    <p><strong>1　找到序列圖</strong>MRQ 預設輸出在專案的 Saved/MovieRenders/ 資料夾，每一格一張圖。</p>
+    <p><strong>2　確認每秒張數</strong>要跟 Sequencer 的 Frame Rate 一樣。600 張 ÷ 30 fps = 20 秒，片長不對就是這裡選錯。</p>
+    <p><strong>3　轉檔並下載</strong>1080p、20 秒的影片通常一分鐘內完成。轉檔時請不要切換到別的分頁。</p>
+  </section>
+  <footer>建議使用電腦版 Chrome 或 Edge。資料夾裡如果有兩組不同名稱的序列，會自動選張數最多的那一組。</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const IMG_RE = /\.(jpe?g|png|bmp|webp)$/i;
+  let frames = [];         // sorted File[]
+  let dims = null;         // {w, h} of first frame
+  let outBlob = null, outName = "";
+  let cancelled = false;
+
+  if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") {
+    $("noSupport").hidden = false;
+  }
+
+  // ---------- collecting files ----------
+  const gate = $("gate");
+  $("pickDir").addEventListener("click", (e) => { e.stopPropagation(); $("dirInput").click(); });
+  $("pickFiles").addEventListener("click", (e) => { e.stopPropagation(); $("fileInput").click(); });
+  gate.addEventListener("click", () => $("dirInput").click());
+  gate.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("dirInput").click(); } });
+  $("dirInput").addEventListener("change", (e) => takeFiles([...e.target.files]));
+  $("fileInput").addEventListener("change", (e) => takeFiles([...e.target.files]));
+  ["dragenter", "dragover"].forEach((t) => gate.addEventListener(t, (e) => { e.preventDefault(); gate.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => gate.addEventListener(t, () => gate.classList.remove("over")));
+  document.addEventListener("dragover", (e) => e.preventDefault());
+  let readFailed = false;   // set when the browser refuses to read a dropped folder
+  document.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    gate.classList.remove("over");
+    readFailed = false;
+    const items = [...(e.dataTransfer.items || [])].filter((it) => it.kind === "file");
+    // Both handles must be requested synchronously, inside the drop event.
+    const handleP = items.map((it) => (typeof it.getAsFileSystemHandle === "function" ? it.getAsFileSystemHandle().catch(() => null) : null));
+    const entries = items.map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null));
+    const plain = [...e.dataTransfer.files];
+    let files = [];
+    // 1) File System Access handles (Chrome/Edge)
+    try {
+      const handles = (await Promise.all(handleP)).filter(Boolean);
+      for (const h of handles) await walkHandle(h, files);
+    } catch { files = []; }
+    // 2) legacy entries (Firefox, Safari)
+    if (!files.filter((f) => IMG_RE.test(f.name)).length && entries.some(Boolean)) {
+      files = [];
+      for (const en of entries) if (en) await walk(en, files);
+    }
+    // 3) plain file list (files dropped directly, not a folder)
+    if (!files.filter((f) => IMG_RE.test(f.name)).length) files = plain.filter((f) => f.size > 0 || IMG_RE.test(f.name));
+    const droppedFolder = entries.some((en) => en && en.isDirectory);
+    if (!files.filter((f) => IMG_RE.test(f.name)).length && droppedFolder) {
+      showBlocked(); return;
+    }
+    takeFiles(files);
+  });
+  async function walkHandle(h, out) {
+    if (h.kind === "file") { out.push(await h.getFile()); return; }
+    for await (const child of h.values()) await walkHandle(child, out);
+  }
+  function walk(entry, out) {
+    return new Promise((resolve) => {
+      if (entry.isFile) { entry.file((f) => { out.push(f); resolve(); }, () => { readFailed = true; resolve(); }); return; }
+      if (!entry.isDirectory) { resolve(); return; }
+      const reader = entry.createReader();
+      const all = [];
+      const read = () => reader.readEntries(async (batch) => {
+        if (!batch.length) { for (const b of all) await walk(b, out); resolve(); return; }
+        all.push(...batch); read();
+      }, () => { readFailed = true; resolve(); });
+      read();
+    });
+  }
+  function showBlocked() {
+    $("setup").hidden = false; $("strip").innerHTML = ""; frames = []; $("go").disabled = true;
+    ["fCount", "fSize", "fDur"].forEach((id) => ($(id).textContent = "–")); $("fCalc").textContent = "";
+    showWarn("這個瀏覽器不允許直接拖入資料夾（用 Chrome 開啟本機檔案時常見）。請改按上方的「選擇資料夾」按鈕，選序列圖所在的資料夾。Chrome 若詢問是否「上傳」檔案，按上傳即可，檔案不會離開你的電腦。");
+  }
+
+  // group by name with the frame number removed, e.g. "LS_Walk.####.jpeg"
+  const keyOf = (n) => n.replace(/\d+(?=\D*$)/, "#");
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+  async function takeFiles(list) {
+    const imgs = list.filter((f) => IMG_RE.test(f.name));
+    const skipped = list.length - imgs.length;
+    const warn = [];
+    if (!imgs.length) {
+      showWarn(list.some((f) => /\.exr$/i.test(f.name))
+        ? "這個資料夾是 EXR 檔，瀏覽器讀不了。請在 MRQ 改成輸出 JPG 或 PNG 再試一次。"
+        : "這裡面沒有找到 JPG 或 PNG 圖片。請確認選到的是序列圖所在的資料夾。");
+      $("setup").hidden = false; $("strip").innerHTML = ""; frames = []; $("go").disabled = true;
+      ["fCount","fSize","fDur"].forEach((id) => $(id).textContent = "–"); $("fCalc").textContent = "";
+      return;
+    }
+    const groups = new Map();
+    for (const f of imgs) { const k = keyOf(f.name); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
+    let best = [...groups.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+    if (groups.size > 1) warn.push(`資料夾裡有 ${groups.size} 組不同名稱的序列，已選用張數最多的「${best[0].replace("#", "####")}」（${best[1].length} 張）。`);
+    if (skipped > 0) warn.push(`略過了 ${skipped} 個不是圖片的檔案。`);
+    frames = best[1].sort((a, b) => collator.compare(a.name, b.name));
+
+    // gap check on frame numbers
+    const nums = frames.map((f) => { const m = f.name.match(/(\d+)(?=\D*$)/); return m ? parseInt(m[1], 10) : NaN; });
+    if (nums.every((n) => !isNaN(n))) {
+      let gaps = 0; for (let i = 1; i < nums.length; i++) if (nums[i] - nums[i - 1] !== 1) gaps++;
+      if (gaps) warn.push(`編號有 ${gaps} 處不連續（可能有幾格沒算出來），影片在那裡會跳一下。`);
+    }
+
+    try {
+      const bmp = await createImageBitmap(frames[0]);
+      dims = { w: bmp.width, h: bmp.height }; bmp.close();
+    } catch {
+      showWarn("第一張圖讀不出來，檔案可能損壞。"); return;
+    }
+    if (dims.w % 2 || dims.h %2) warn.push(`尺寸 ${dims.w}×${dims.h} 有奇數，MP4 需要偶數，會自動裁掉 1 像素。`);
+    showWarn(warn.join(" "));
+    renderStrip(); updateFacts();
+    $("setup").hidden = false; $("result").hidden = true; $("go").disabled = typeof VideoEncoder === "undefined";
+    $("status").textContent = ""; $("meterWrap").hidden = true;
+  }
+
+  function showWarn(msg) { $("warn").classList.remove("err"); $("warn").textContent = msg; $("warn").hidden = !msg; }
+
+  let thumbURLs = [];
+  function renderStrip() {
+    thumbURLs.forEach(URL.revokeObjectURL); thumbURLs = [];
+    const picks = [0, Math.floor((frames.length - 1) / 2), frames.length - 1];
+    const labels = ["第一張", "中間", "最後一張"];
+    $("strip").innerHTML = "";
+    picks.forEach((idx, i) => {
+      const f = frames[idx]; const url = URL.createObjectURL(f); thumbURLs.push(url);
+      const fig = document.createElement("figure");
+      const box = document.createElement("div"); box.className = "thumb";
+      const img = document.createElement("img"); img.src = url; img.alt = f.name; box.appendChild(img);
+      const cap = document.createElement("figcaption"); cap.className = "mono";
+      cap.textContent = `${labels[i]}　${f.name}`; cap.title = f.name;
+      fig.append(box, cap); $("strip").appendChild(fig);
+    });
+  }
+  function updateFacts() {
+    if (!frames.length) return;
+    const fps = +$("fps").value;
+    $("fCount").textContent = frames.length;
+    $("fSize").textContent = `${dims.w}×${dims.h}`;
+    $("fDur").textContent = `${(frames.length / fps).toFixed(1)} 秒`;
+    $("fCalc").textContent = `${frames.length} ÷ ${fps} fps`;
+  }
+  $("fps").addEventListener("change", updateFacts);
+
+  // ---------- encoding ----------
+  // Split an H.264 access unit into NAL units. Handles Annex B (start codes) and
+  // 4-byte length-prefixed (AVCC) layouts, since browsers output either.
+  function splitNals(b) {
+    const isAnnexB = (b[0] === 0 && b[1] === 0 && (b[2] === 1 || (b[2] === 0 && b[3] === 1)));
+    const out = [];
+    if (!isAnnexB) {
+      let i = 0;
+      while (i + 4 <= b.length) {
+        const n = (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
+        if (n === 0 || i + 4 + n > b.length) break;
+        out.push(b.subarray(i + 4, i + 4 + n)); i += 4 + n;
+      }
+      return out;
+    }
+    let i = 0, start = -1;
+    while (i + 2 < b.length) {
+      if (b[i] === 0 && b[i + 1] === 0 && b[i + 2] === 1) {
+        if (start >= 0) { let end = i; while (end > start && b[end - 1] === 0) end--; out.push(b.subarray(start, end)); }
+        i += 3; start = i;
+      } else i++;
+    }
+    if (start >= 0 && start < b.length) out.push(b.subarray(start));
+    return out.filter((n) => n.length);
+  }
+  const hex2 = (v) => v.toString(16).padStart(2, "0");
+  const avcCodecString = (sps) => "avc1." + hex2(sps[1]) + hex2(sps[2]) + hex2(sps[3]);
+  function buildAvcC(sps, pps) {
+    const a = new Uint8Array(11 + sps.length + pps.length);
+    a.set([1, sps[1], sps[2], sps[3], 0xff, 0xe1, sps.length >> 8, sps.length & 255]);
+    a.set(sps, 8);
+    let o = 8 + sps.length;
+    a.set([1, pps.length >> 8, pps.length & 255], o);
+    a.set(pps, o + 3);
+    return a;
+  }
+  async function pickCodec(w, h, fps, bitrate) {
+    const cands = ["avc1.640033", "avc1.640028", "avc1.4d0033", "avc1.4d0028", "avc1.42e01f"];
+    for (const codec of cands) {
+      for (const hardwareAcceleration of ["prefer-hardware", "no-preference"]) {
+        const cfg = { codec, width: w, height: h, bitrate, framerate: fps, avc: { format: "annexb" }, hardwareAcceleration, latencyMode: "realtime" };
+        try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) return { config: s.config, mux: "avc" }; } catch {}
+      }
+    }
+    // fallback: VP9 inside MP4 (plays in browsers and VLC; some Windows players may not)
+    for (const codec of ["vp09.00.40.08", "vp09.00.31.08"]) {
+      const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: "realtime" };
+      try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) return { config: s.config, mux: "vp9" }; } catch {}
+    }
+    return null;
+  }
+
+  $("go").addEventListener("click", encode);
+  $("cancel").addEventListener("click", () => { cancelled = true; });
+
+  async function encode() {
+    if (!frames.length) return;
+    cancelled = false;
+    const fps = +$("fps").value;
+    const w = dims.w & ~1, h = dims.h & ~1;
+    const bitrate = Math.round(w * h * fps * +$("quality").value);
+    $("go").disabled = true; $("cancel").hidden = false; $("meterWrap").hidden = false; $("result").hidden = true;
+    setStatus("準備編碼器…", 0);
+
+    const picked = await pickCodec(w, h, fps, bitrate);
+    if (!picked) { fail("這個瀏覽器不支援影片編碼。請改用電腦版的 Chrome 或 Edge。"); return; }
+    const config = picked.config;
+    if (picked.mux === "vp9") showWarn("這個瀏覽器沒有 H.264 編碼器，改用 VP9 編碼。影片在瀏覽器和 VLC 都能播，但部分 Windows 播放器可能打不開；建議改用 Chrome 或 Edge 重轉一次。");
+    else showWarn("");
+
+    const muxer = new Mp4Muxer.Muxer({
+      target: new Mp4Muxer.ArrayBufferTarget(),
+      video: { codec: picked.mux, width: w, height: h, frameRate: fps },
+      fastStart: "in-memory",
+      firstTimestampBehavior: "offset",
+    });
+    let encErr = null;
+    const frameDurUs = 1e6 / fps;
+    // Browsers differ in what they hand back (Firefox omits decoderConfig), so for H.264
+    // we read SPS/PPS out of the bitstream ourselves and build the MP4 sample entry.
+    let avcMeta = null;
+    let outCount = 0;   // timestamps are assigned here, in output order, not taken from the browser
+    const onChunk = (chunk, meta) => {
+      const ts = Math.round(outCount * frameDurUs), dur = Math.round(frameDurUs);
+      if (picked.mux !== "avc") {
+        const m = meta && meta.decoderConfig ? meta : { decoderConfig: { codec: config.codec, codedWidth: w, codedHeight: h } };
+        const raw = new Uint8Array(chunk.byteLength); chunk.copyTo(raw);
+        muxer.addVideoChunkRaw(raw, chunk.type, ts, dur, m);
+        outCount++;
+        return;
+      }
+      const buf = new Uint8Array(chunk.byteLength); chunk.copyTo(buf);
+      const nals = splitNals(buf);
+      if (!avcMeta) {
+        const sps = nals.find((n) => (n[0] & 31) === 7), pps = nals.find((n) => (n[0] & 31) === 8);
+        const desc = meta && meta.decoderConfig && meta.decoderConfig.description;
+        if (sps && pps) avcMeta = { decoderConfig: { codec: avcCodecString(sps), codedWidth: w, codedHeight: h, description: buildAvcC(sps, pps) } };
+        else if (desc) avcMeta = { decoderConfig: { codec: meta.decoderConfig.codec || config.codec, codedWidth: w, codedHeight: h, description: desc } };
+        else { encErr = new Error("編碼器沒有輸出 H.264 參數（SPS/PPS）"); return; }
+      }
+      const body = nals.filter((n) => { const t = n[0] & 31; return t !== 7 && t !== 8 && t !== 9; });
+      let len = 0; for (const n of body) len += 4 + n.length;
+      const out = new Uint8Array(len); let o = 0;
+      for (const n of body) { out[o] = n.length >>> 24; out[o + 1] = (n.length >>> 16) & 255; out[o + 2] = (n.length >>> 8) & 255; out[o + 3] = n.length & 255; out.set(n, o + 4); o += 4 + n.length; }
+      if (!out.length) return;   // a chunk carrying only parameter sets is not a frame
+      muxer.addVideoChunkRaw(out, chunk.type, ts, dur, avcMeta);
+      outCount++;
+          };
+    const encoder = new VideoEncoder({
+      output: (chunk, meta) => { try { onChunk(chunk, meta); } catch (e) { encErr = e; } },
+      error: (e) => { encErr = e; },
+    });
+    encoder.configure(config);
+
+    const canvas = new OffscreenCanvas(w, h);
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const frameDur = 1e6 / fps;
+    const t0 = performance.now();
+    // decode a few frames ahead
+    const AHEAD = 4; const pending = [];
+    const load = (i) => createImageBitmap(frames[i]);
+    for (let i = 0; i < Math.min(AHEAD, frames.length); i++) pending.push(load(i));
+
+    try {
+      for (let i = 0; i < frames.length; i++) {
+        if (cancelled) throw new Error("__cancel");
+        if (encErr) throw encErr;
+        const bmp = await pending.shift();
+        if (i + AHEAD < frames.length) pending.push(load(i + AHEAD));
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(bmp, 0, 0, w, h, 0, 0, w, h);
+        bmp.close();
+        const vf = new VideoFrame(canvas, { timestamp: Math.round(i * frameDur), duration: Math.round(frameDur) });
+        encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+        vf.close();
+        while (encoder.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
+        if (i % 5 === 0 || i === frames.length - 1) {
+          const el = (performance.now() - t0) / 1000; const rate = (i + 1) / el;
+          const left = (frames.length - i - 1) / rate;
+          setStatus(`${i + 1} / ${frames.length} 張　剩約 ${Math.ceil(left)} 秒`, (i + 1) / frames.length);
+        }
+      }
+      setStatus("收尾中…", 1);
+      await encoder.flush();
+      if (encErr) throw encErr;
+      muxer.finalize();
+    } catch (e) {
+      pending.forEach((p) => p.then((b) => b.close()).catch(() => {}));
+      try { encoder.close(); } catch {}
+      if (e && e.message === "__cancel") { setStatus("已取消", 0); reset(); return; }
+      fail("轉檔中斷：" + (e && e.message ? e.message : e)); return;
+    }
+    encoder.close();
+
+    if (outCount < frames.length) showWarn(`編碼器少輸出了 ${frames.length - outCount} 格，影片會比預期短 ${((frames.length - outCount) / fps).toFixed(2)} 秒。如果在意，請改用 Chrome 或 Edge 重轉。`);
+    outBlob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+    outName = (($("name").value || "output").trim().replace(/\.mp4$/i, "").replace(/[\\/:*?"<>|]/g, "_") || "output") + ".mp4";
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    setStatus(`完成，花了 ${secs} 秒　·　${(outBlob.size / 1048576).toFixed(1)} MB`, 1);
+    const v = $("video"); if (v.src) URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(outBlob);
+    $("result").hidden = false; $("saveStatus").textContent = outName;
+    reset();
+    $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+  function setStatus(t, p) { $("status").textContent = t; $("meter").style.width = `${Math.round(p * 100)}%`; }
+  function fail(msg) { showWarn(msg); $("warn").classList.add("err"); setStatus("", 0); reset(); }
+
+  function reset() { $("go").disabled = false; $("cancel").hidden = true; }
+
+  // ---------- saving ----------
+  let downloads = null;
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("downloads").then((d) => { downloads = d; }).catch(() => {});
+  }
+  $("save").addEventListener("click", async () => {
+    if (!outBlob) return;
+    if (downloads) {
+      try {
+        await downloads.save({ filename: outName, data: outBlob });
+        $("saveStatus").textContent = `已存檔：${outName}`;
+      } catch (e) {
+        const c = e && e.code;
+        $("saveStatus").textContent = c === "declined" ? "已取消下載。" : c === "rate_limited" ? "下載視窗還開著，請先處理它。" : "這裡無法下載。請在影片上按右鍵 →「另存影片」。";
+      }
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(outBlob); a.download = outName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $("saveStatus").textContent = `已下載：${outName}`;
+  });
+})();
+</script>
+
+
+<div class="aniki-site " style="max-width:860px;margin:8px auto 24px">
+  <div class="share">
+    <span class="lbl">覺得好用？分享給同學</span>
+    <button type="button" id="anikiCopy">複製連結</button>
+    <a id="anikiLine" href="#" target="_blank" rel="noopener">LINE</a>
+    <a id="anikiFb" href="#" target="_blank" rel="noopener">Facebook</a>
+    <span class="said" id="anikiSaid" role="status"></span>
+  </div>
+  <div class="foot">
+    <p>原版：2026-10-26 · 最後更新：2026-12-13（v1.0）· <a href="../../">更多作品</a></p>
+    <details>
+      <summary>更新紀錄</summary>
+      <ul><li>v1.0（2026-12-13）：放上網站。拖入序列圖資料夾或圖片檔，選每秒張數與畫質，在瀏覽器裡壓成 MP4 下載。網站版加上分享按鈕、次數統計、頁尾日期與更新紀錄。</li></ul>
+    </details>
+  </div>
+</div>
+<script>
+{
+  // 分享按鈕（網站版）
+  const shareUrl = /^https?:/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : 'https://anikicustom.github.io/tools/seq2mp4/';
+  document.getElementById('anikiLine').href = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+  document.getElementById('anikiFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+  const said = document.getElementById('anikiSaid');
+  document.getElementById('anikiCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('序列圖轉 MP4 ' + shareUrl); said.textContent = '連結已複製'; }
+    catch { said.textContent = shareUrl; }
+    setTimeout(() => { said.textContent = ''; }, 4000);
+  });
+}
+</script>
+</body></html>

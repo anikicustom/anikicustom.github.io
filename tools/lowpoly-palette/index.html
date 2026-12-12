@@ -1,0 +1,234 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Low Poly 色票產生器</title>
+<meta name="description" content="上傳 Low Poly 設計圖，自動抓出 16 色，做成 4×4 色票貼圖（256×256 PNG），模型 UV 對到格子就能上色。">
+<script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+/* 網站版：分享列與頁尾（各頁共用） */
+.aniki-site{font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;color:inherit}
+.aniki-site .share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.aniki-site .share a,.aniki-site .share button{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.aniki-site .share a:hover,.aniki-site .share button:hover{border-color:currentColor}
+.aniki-site a:focus-visible,.aniki-site button:focus-visible,.aniki-site summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.aniki-site .lbl{opacity:.75;margin-right:4px}
+.aniki-site .said{opacity:.8;font-size:13px}
+.aniki-site .foot{opacity:.75;font-size:13px}
+.aniki-site .foot p{margin:0 0 4px}
+.aniki-site .foot a{color:inherit}
+.aniki-site summary{cursor:pointer;min-height:32px}
+.aniki-site ul{margin:4px 0 0;padding-left:20px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: two-panel workbench — source image left, 4×4 swatch board right; stacks on phones */
+:root{
+  --bg:#f3f1ee; --panel:#fffdfa; --ink:#23201d; --muted:#6f6860; --line:#e2ddd6;
+  --accent:#c8372d; --accent-ink:#fff; --sel:#1f5fbf;
+  --f-ui:"Noto Sans TC",system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1a19; --panel:#252321; --ink:#efeae4; --muted:#a59d93; --line:#3a3633;
+  --accent:#e2564a; --accent-ink:#fff; --sel:#6aa3ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1b1a19; --panel:#252321; --ink:#efeae4; --muted:#a59d93; --line:#3a3633;
+  --accent:#e2564a; --accent-ink:#fff; --sel:#6aa3ff; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:24px 48px}
+header h1{font-size:1.7rem;font-weight:900;margin:0;letter-spacing:.02em;text-wrap:balance}
+header p{margin:.3rem 0 0;color:var(--muted);max-width:62ch}
+.steps{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 20px;padding:0;list-style:none;color:var(--muted);font-size:.9rem}
+.steps b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:1rem;margin:0;font-weight:700}
+.hint{font-size:.85rem;color:var(--muted);margin:0}
+.drop{position:relative;border:2px dashed var(--line);border-radius:8px;background:var(--bg);min-height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.drop.over{border-color:var(--accent)}
+#src{max-width:100%;display:block;cursor:crosshair;image-rendering:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.filebtn{font:inherit;font-size:.92rem;font-weight:500;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:.5rem .9rem;cursor:pointer}
+button:hover,.filebtn:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:focus-visible,.filebtn:focus-within,.sw:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:0;width:100%;max-width:320px;aspect-ratio:1;border:1px solid var(--line)}
+.sw{border:0;border-radius:0;padding:0;position:relative;cursor:pointer;min-width:0}
+.sw.on{box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 6px var(--sel)}
+.sw span{position:absolute;left:4px;top:2px;font:500 .62rem var(--f-mono);color:#fff;mix-blend-mode:difference}
+.hex{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);display:grid;grid-template-columns:repeat(4,1fr);gap:2px 8px;max-width:320px;font-variant-numeric:tabular-nums}
+#out{width:128px;height:128px;image-rendering:pixelated;border:1px solid var(--line)}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.status{font-size:.88rem;min-height:1.4em;margin:0}
+.tag{display:inline-block;font-size:.72rem;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:0 .5rem}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Low Poly 色票產生器</h1>
+    <p>上傳 Low Poly 設計圖或參考圖（AI 生成的也可以），自動抓出 16 個顏色，做成一張 4×4 色票貼圖（256×256 PNG）。模型的 UV 對到格子，整個模型就用這一張小貼圖上色。圖片只在你的瀏覽器裡處理，不會上傳。</p>
+  </header>
+  <ol class="steps">
+    <li><b>1</b> 上傳設計圖</li>
+    <li><b>2</b> 按「自動抓色」</li>
+    <li><b>3</b> 不滿意的格子：先點格子，再點圖上的顏色替換</li>
+    <li><b>4</b> 下載色票</li>
+  </ol>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2>設計圖</h2><span class="tag" id="srcTag">範例圖</span>
+      </div>
+      <div class="drop" id="drop"><canvas id="src" width="480" height="360" aria-label="設計圖，點擊可吸取顏色"></canvas></div>
+      <div class="row">
+        <label class="filebtn">上傳圖片<input type="file" id="file" accept="image/*"></label>
+        <button class="primary" id="auto">自動抓色</button>
+      </div>
+      <p class="hint">也可以把圖片直接拖進框內，或按 Ctrl+V 貼上。點圖上的任何位置，會把那個顏色放進右邊選取中的格子。</p>
+    </section>
+
+    <section class="panel">
+      <h2>16 色色票</h2>
+      <div class="board" id="board" role="group" aria-label="16 色色票"></div>
+      <div class="hex" id="hex"></div>
+      <div class="row">
+        <button class="primary" id="save">下載色票 PNG</button>
+        <button id="sort">依色相重新排列</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+      <div class="row" style="align-items:flex-start;gap:12px">
+        <img id="out" alt="色票預覽">
+        <p class="note">若下載沒有反應：在左邊這張小圖上按右鍵「另存圖片」，手機則長按儲存。<br>Blender：Image Texture 的 Interpolation 設為 <b>Closest</b>，UV 縮成一點放在格子中央。</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const src=document.getElementById('src'),sx=src.getContext('2d',{willReadFrequently:true});
+const board=document.getElementById('board'),hexEl=document.getElementById('hex'),out=document.getElementById('out');
+const statusEl=document.getElementById('status');
+let colors=Array(16).fill([200,200,200]),sel=0;
+
+const toHex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+function render(){
+  board.innerHTML='';hexEl.innerHTML='';
+  colors.forEach((c,i)=>{
+    const b=document.createElement('button');b.className='sw'+(i===sel?' on':'');b.id='sw'+i;
+    b.style.background=toHex(c);b.setAttribute('aria-label','第 '+(i+1)+' 格 '+toHex(c));
+    b.innerHTML='<span>'+(i+1)+'</span>';b.onclick=()=>{sel=i;render()};board.appendChild(b);
+    const h=document.createElement('div');h.textContent=toHex(c);hexEl.appendChild(h);
+  });
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  colors.forEach((col,i)=>{x.fillStyle=toHex(col);x.fillRect((i%4)*64,Math.floor(i/4)*64,64,64)});
+  out.src=c.toDataURL('image/png');out._canvas=c;
+}
+
+// sample design so the tool opens in a working state
+function drawSample(){
+  const W=480,H=360;src.width=W;src.height=H;const g=sx;
+  g.fillStyle='#d9d9d6';g.fillRect(0,0,W,H);
+  g.strokeStyle='#cbcbc7';for(let i=0;i<W;i+=20){g.beginPath();g.moveTo(i,0);g.lineTo(i,H);g.stroke()}for(let j=0;j<H;j+=20){g.beginPath();g.moveTo(0,j);g.lineTo(W,j);g.stroke()}
+  const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  const P=(c,pts)=>{g.fillStyle=c;g.beginPath();g.moveTo(...pts[0]);pts.slice(1).forEach(p=>g.lineTo(...p));g.closePath();g.fill()};
+  P('#2B4570',[[110,70],[370,70],[395,115],[85,115]]);P('#3E6399',[[85,115],[395,115],[390,128],[90,128]]);
+  R('#7A3219',[120,128,14,120]);R('#7A3219',[346,128,14,120]);
+  [0,1,2,3,4].forEach(k=>R(k%2?'#F0CF6A':'#F3D9A0',[140+k*40,128,36,34]));
+  R('#E9B97A',140,240,200,14);R('#A8441F',130,254,220,60);R('#CF6630',150,264,80,40);R('#CF6630',250,264,80,40);
+  R('#F0CF6A',230,190,70,50);R('#D98A4A',238,200,22,12);R('#E08A4F',266,200,24,12);R('#D98A4A',240,220,48,12);
+  R('#6CC49A',160,210,22,30);R('#E23B3B',60,130,40,56);R('#333333',74,122,12,8);R('#333333',74,186,12,8);
+  g.fillStyle='#333333';g.beginPath();g.arc(310,318,30,0,7);g.fill();g.fillStyle='#A0A0A0';g.beginPath();g.arc(310,318,14,0,7);g.fill();
+  R('#A0A0A0',350,262,60,8);R('#6B90C2',190,90,100,14);R('#A9C3E0',300,95,40,8);
+}
+
+// k-means palette extraction, ignoring the dominant background colour
+function extract(){
+  const {width:w,height:h}=src;const d=sx.getImageData(0,0,w,h).data;
+  const step=Math.max(1,Math.floor(Math.sqrt(w*h/40000)));const px=[];const freq=new Map();
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){const i=(y*w+x)*4;if(d[i+3]<128)continue;
+    const p=[d[i],d[i+1],d[i+2]];px.push(p);const k=(p[0]>>4)+','+(p[1]>>4)+','+(p[2]>>4);freq.set(k,(freq.get(k)||0)+1)}
+  let bgK='',bgN=0;freq.forEach((n,k)=>{if(n>bgN){bgN=n;bgK=k}});
+  const bg=bgK.split(',').map(v=>v*16+8);const dist=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+  const pts=bgN/px.length>0.25?px.filter(p=>dist(p,bg)>900):px;
+  if(pts.length<16){statusEl.textContent='圖片顏色太少，無法抓出 16 色。';return}
+  // k-means++ init
+  const C=[pts[Math.floor(pts.length/2)]];
+  while(C.length<16){let best=null,bd=-1;for(let i=0;i<pts.length;i+=3){const m=Math.min(...C.map(c=>dist(c,pts[i])));if(m>bd){bd=m;best=pts[i]}}C.push(best)}
+  for(let it=0;it<12;it++){const s=C.map(()=>[0,0,0,0]);
+    for(const p of pts){let bi=0,bd=1e9;C.forEach((c,j)=>{const q=dist(c,p);if(q<bd){bd=q;bi=j}});const t=s[bi];t[0]+=p[0];t[1]+=p[1];t[2]+=p[2];t[3]++}
+    s.forEach((t,j)=>{if(t[3])C[j]=[t[0]/t[3],t[1]/t[3],t[2]/t[3]]})}
+  colors=C.map(c=>c.map(v=>Math.round(v)));sortHue();sel=0;render();
+  statusEl.textContent='已抓出 16 色。不滿意的格子，點選後再到圖上點顏色替換。';
+}
+function hsl(c){const [r,g,b]=c.map(v=>v/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,dd=mx-mn;
+  let h=0;if(dd){h=mx===r?((g-b)/dd)%6:mx===g?(b-r)/dd+2:(r-g)/dd+4;h*=60;if(h<0)h+=360}
+  const s=dd?dd/(1-Math.abs(2*l-1)):0;return [h,s,l]}
+function sortHue(){
+  const greys=colors.filter(c=>hsl(c)[1]<.15),cols=colors.filter(c=>hsl(c)[1]>=.15);
+  cols.sort((a,b)=>hsl(a)[0]-hsl(b)[0]);
+  // within each row of 4, order dark → light
+  const all=cols.concat(greys.sort((a,b)=>hsl(a)[2]-hsl(b)[2]));
+  colors=[0,1,2,3].flatMap(r=>all.slice(r*4,r*4+4).sort((a,b)=>hsl(a)[2]-hsl(b)[2]));
+}
+
+function loadFile(f){if(!f||!f.type.startsWith('image/'))return;const img=new Image();
+  img.onload=()=>{const max=900,k=Math.min(1,max/Math.max(img.width,img.height));src.width=Math.round(img.width*k);src.height=Math.round(img.height*k);
+    sx.drawImage(img,0,0,src.width,src.height);URL.revokeObjectURL(img.src);document.getElementById('srcTag').textContent='你的設計圖';extract()};
+  img.src=URL.createObjectURL(f)}
+document.getElementById('file').onchange=e=>loadFile(e.target.files[0]);
+const drop=document.getElementById('drop');
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');loadFile(e.dataTransfer.files[0])};
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)loadFile(it.getAsFile())});
+src.onclick=e=>{const r=src.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*src.width/r.width),y=Math.floor((e.clientY-r.top)*src.height/r.height);
+  const p=sx.getImageData(x,y,1,1).data;colors[sel]=[p[0],p[1],p[2]];sel=(sel+1)%16;render();statusEl.textContent='已替換顏色，自動跳到下一格。'};
+document.getElementById('auto').onclick=extract;
+document.getElementById('sort').onclick=()=>{sortHue();render()};
+
+document.getElementById('save').onclick=()=>{
+  const c=out._canvas;if(!c)return;
+  c.toBlob(blob=>{
+    if(!blob){statusEl.textContent='無法下載，請在左邊這張小圖上按右鍵「另存圖片」（手機長按）。';return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='palette_16.png';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    statusEl.textContent='已下載 palette_16.png。';
+  },'image/png');
+};
+
+drawSample();extract();
+</script>
+
+
+<div class="aniki-site " style="max-width:1080px;margin:0 auto 24px;padding:0 16px">
+  <div class="share">
+    <span class="lbl">覺得好用？分享給同學</span>
+    <button type="button" id="anikiCopy">複製連結</button>
+    <a id="anikiLine" href="#" target="_blank" rel="noopener">LINE</a>
+    <a id="anikiFb" href="#" target="_blank" rel="noopener">Facebook</a>
+    <span class="said" id="anikiSaid" role="status"></span>
+  </div>
+  <div class="foot">
+    <p>原版：2026-10-08（原名攤車色票產生器） · 最後更新：2026-12-13（v1.0）· <a href="../../">更多作品</a></p>
+    <details>
+      <summary>更新紀錄</summary>
+      <ul><li>v1.0（2026-12-13）：放上網站，改名 Low Poly 色票產生器（原名攤車色票產生器）。自動抓 16 色、點圖替換單格、依色相排列、下載 256×256 PNG。網站版改成一般下載，加上分享按鈕、次數統計、頁尾日期與更新紀錄。</li></ul>
+    </details>
+  </div>
+</div>
+<script>
+{
+  // 分享按鈕（網站版）
+  const shareUrl = /^https?:/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : 'https://anikicustom.github.io/tools/lowpoly-palette/';
+  document.getElementById('anikiLine').href = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+  document.getElementById('anikiFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+  const said = document.getElementById('anikiSaid');
+  document.getElementById('anikiCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('Low Poly 色票產生器 ' + shareUrl); said.textContent = '連結已複製'; }
+    catch { said.textContent = shareUrl; }
+    setTimeout(() => { said.textContent = ''; }, 4000);
+  });
+}
+</script>
+</body></html>

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VRoid 直播小舞台</title>
+<meta name="description" content="在瀏覽器裡讓 VRoid 角色動起來：切表情、嘴型、揮手點頭等動作，可開攝影機追蹤表情，錄成 .vrma 帶進 Blender。">
+<script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+/* 網站版：分享列與頁尾（各頁共用） */
+.aniki-site{font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;color:inherit}
+.aniki-site .share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.aniki-site .share a,.aniki-site .share button{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.aniki-site .share a:hover,.aniki-site .share button:hover{border-color:currentColor}
+.aniki-site a:focus-visible,.aniki-site button:focus-visible,.aniki-site summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.aniki-site .lbl{opacity:.75;margin-right:4px}
+.aniki-site .said{opacity:.8;font-size:13px}
+.aniki-site .foot{opacity:.75;font-size:13px}
+.aniki-site .foot p{margin:0 0 4px}
+.aniki-site .foot a{color:inherit}
+.aniki-site summary{cursor:pointer;min-height:32px}
+.aniki-site ul{margin:4px 0 0;padding-left:20px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 輕快的直播後台，上課用，按了就有反應
+   IDEA: 直播控台——左邊是舞台，右邊是一排排推桿與按鍵
+   PICTURE: 舞台本身（角色）佔畫面最大塊，夕陽色漸層當預設背景
+   COLOUR and TYPE: 米白控台 + 番茄紅強調色，夜間為炭黑；Noto Sans TC
+   LAYOUT: 寬螢幕舞台左、控台右；窄螢幕上下堆疊 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#131418);--panel:light-dark(#fffdf8,#1c1d22);--ink:light-dark(#1b1b1f,#eeece6);--mute:light-dark(#6d6b66,#9c9a94);--line:light-dark(#e2ddd1,#30313a);--chip:light-dark(#f1ede4,#26272e);--acc:#ff5a36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px;height:100vh;max-width:1500px;margin:0 auto}
+.stage{position:relative;border-radius:18px;overflow:hidden;min-height:520px;background:linear-gradient(165deg,#ffe3cf,#ffb4a2 45%,#9cc9ff)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.title{position:absolute;left:18px;top:14px;margin:0;font-size:20px;font-weight:700;color:#1b1b1f;background:rgba(255,255,255,.75);padding:4px 12px;border-radius:999px;pointer-events:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+.empty div{background:rgba(255,255,255,.88);color:#1b1b1f;border-radius:16px;padding:28px 30px;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.12)}
+.empty h2{margin:0 0 6px;font-size:24px;line-height:1.2}
+.empty p{margin:0 0 16px;color:#5b5955}
+.stage.drag{outline:4px dashed var(--acc);outline-offset:-10px}
+.cam{position:absolute;right:14px;bottom:14px;width:160px;border-radius:12px;transform:scaleX(-1);display:none;border:3px solid #fff;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.cam.on{display:block}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#1b1b1f;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+</style>
+<main class="app">
+<section class="stage" id="stage">
+  <h1 class="title">VRoid 直播小舞台</h1>
+  <div class="empty" id="empty"><div>
+    <h2>把 .vrm 檔拖進來</h2>
+    <p>VRoid Studio 匯出的 VRM（0.x 或 1.0 都可以）。檔案只在你的瀏覽器裡讀取，不會上傳。</p>
+    <button class="btn main" id="pick2">選擇 VRM 檔</button>
+  </div></div>
+  <video class="cam" id="video" playsinline muted></video>
+  <div class="toast" id="toast"></div>
+</section>
+<style>
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 18px 14px;overflow-y:auto;max-height:100%}
+kbd{font:12px/1 system-ui;opacity:.6;margin-left:4px}
+.grp{padding:12px 0;border-bottom:1px solid var(--line)}.grp:last-child{border:0}
+.grp h3{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grp h3 small{font-weight:400;color:var(--mute);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:15px}
+.btn:hover{border-color:var(--acc)}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}.btn.rec{background:#d92d20;border-color:#d92d20;color:#fff}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+.mouth .btn{min-width:44px;padding:0;flex:1}
+.sw{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);cursor:pointer}
+.sw.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font-size:15px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+#file{display:none}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);padding:10px;height:auto}.panel{max-height:none}.stage{min-height:62vh}}
+</style>
+<aside class="panel">
+  <div class="grp">
+    <h3>模型 <small id="mname">尚未載入</small></h3>
+    <button class="btn" id="pick">選擇 VRM 檔</button>
+    <input type="file" id="file" accept=".vrm,.glb">
+  </div>
+  <div class="grp">
+    <h3>攝影機表情追蹤 <small id="camst">關閉</small></h3>
+    <label class="tg">開啟攝影機（追蹤眨眼、嘴型、轉頭）<input type="checkbox" id="camOn"></label>
+    <label class="tg">鏡像（像照鏡子一樣）<input type="checkbox" id="mirror" checked></label>
+    <label class="tg"><span>也追蹤手臂與手指<br><small class="note">需要拍到上半身，比較吃效能</small></span><input type="checkbox" id="bodyOn"></label>
+    <p class="note">沒有攝影機也沒關係，下面的按鈕都能手動控制。</p>
+  </div>
+  <div class="grp">
+    <h3>表情 <small>數字鍵 1–6</small></h3>
+    <div class="row" id="exprs"></div>
+    <label class="note" for="amt">強度</label>
+    <input type="range" id="amt" min="0.2" max="1" step="0.05" value="1">
+    <h3 style="margin-top:6px">嘴型 <small>按住不放</small></h3>
+    <div class="row mouth" id="mouths"></div>
+    <label class="tg"><span>自動說話（嘴巴隨機開合）<kbd>M</kbd></span><input type="checkbox" id="talk"></label>
+    <label class="tg">自動眨眼<input type="checkbox" id="blink" checked></label>
+  </div>
+  <div class="grp">
+    <h3>動作 <small>Q–Y，空白鍵回待機</small></h3>
+    <div class="row" id="acts"></div>
+  </div>
+  <div class="grp">
+    <h3>錄成動畫 <small id="recst">可帶進 Blender</small></h3>
+    <div class="row"><button class="btn" id="rec">● 開始錄製</button><button class="btn" id="dl" disabled>下載 .vrma</button></div>
+    <p class="note">錄下按鈕動作或攝影機追蹤（最長 60 秒）。在 Blender 用 VRM 外掛先匯入同一個 .vrm，再匯入這個 .vrma，動作就會出現在時間軸上。</p>
+  </div>
+  <div class="grp">
+    <h3>畫面</h3>
+    <div class="row" id="bgs"></div>
+    <div class="row" id="shots" style="margin-top:8px"></div>
+    <label class="tg">視線跟著滑鼠<input type="checkbox" id="look"></label>
+    <p class="note">滑鼠拖曳旋轉鏡頭、滾輪縮放。直播時選綠幕，再用 OBS 去背。</p>
+  </div>
+</aside>
+</main>
+<div class="aniki-site " style="max-width:1500px;margin:0 auto;padding:4px 16px 24px">
+  <div class="share">
+    <span class="lbl">覺得好用？分享給同學</span>
+    <button type="button" id="anikiCopy">複製連結</button>
+    <a id="anikiLine" href="#" target="_blank" rel="noopener">LINE</a>
+    <a id="anikiFb" href="#" target="_blank" rel="noopener">Facebook</a>
+    <span class="said" id="anikiSaid" role="status"></span>
+  </div>
+  <div class="foot">
+    <p>原版：2026-12-10 · 最後更新：2026-12-13（v1.0）· <a href="../../">更多作品</a></p>
+    <details>
+      <summary>更新紀錄</summary>
+      <ul><li>v1.0（2026-12-13）：放上網站。載入 .vrm、表情與嘴型、動作按鍵、攝影機追蹤表情與手臂、錄成 .vrma、綠幕背景。資料夾裡有 default.vrm 時會自動載入當預設角色。網站版加上分享按鈕、次數統計、頁尾日期與更新紀錄。</li></ul>
+    </details>
+  </div>
+</div>
+<script>
+{
+  // 分享按鈕（網站版）
+  const shareUrl = /^https?:/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : 'https://anikicustom.github.io/tools/vroid-stage/';
+  document.getElementById('anikiLine').href = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+  document.getElementById('anikiFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+  const said = document.getElementById('anikiSaid');
+  document.getElementById('anikiCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText('VRoid 直播小舞台 ' + shareUrl); said.textContent = '連結已複製'; }
+    catch { said.textContent = shareUrl; }
+    setTimeout(() => { said.textContent = ''; }, 4000);
+  });
+}
+</script>
+
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {VRMLoaderPlugin, VRMUtils} from '@pixiv/three-vrm';
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage'), toastEl = $('toast');
+let toastT;
+const toast = (msg, ms = 2600) => { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), ms); };
+
+/* ---------- 3D 場景 ---------- */
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+camera.position.set(0, 1.3, 2.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.25, 0); controls.enableDamping = true; controls.update();
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(1, 2, 2); scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+const lookTarget = new THREE.Object3D(); scene.add(lookTarget);
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+/* ---------- 載入 VRM ---------- */
+let vrm = null, headY = 1.4;
+const loader = new GLTFLoader();
+loader.register(p => new VRMLoaderPlugin(p));
+async function loadFile(file) {
+  if (!file) return;
+  if (!/\.(vrm|glb)$/i.test(file.name)) { toast('請選擇 .vrm 檔'); return; }
+  toast('讀取中…', 20000);
+  const buf = await file.arrayBuffer();
+  const inFrame = window.self !== window.top, cib = window.createImageBitmap;
+  if (inFrame) window.createImageBitmap = undefined; // 預覽視窗內改用一般圖片載入
+  loader.parse(buf, '', gltf => {
+    if (inFrame) window.createImageBitmap = cib;
+    const v = gltf.userData.vrm;
+    if (!v) { toast('這個檔案不是 VRM 模型'); return; }
+    if (vrm) { scene.remove(vrm.scene); VRMUtils.deepDispose(vrm.scene); }
+    VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    VRMUtils.combineSkeletons(gltf.scene);
+    VRMUtils.rotateVRM0(v);
+    v.scene.traverse(o => { o.frustumCulled = false; });
+    vrm = v; scene.add(v.scene);
+    if (v.lookAt) v.lookAt.target = lookTarget;
+    const head = v.humanoid.getNormalizedBoneNode('head');
+    v.scene.updateMatrixWorld(true);
+    headY = head ? head.getWorldPosition(new THREE.Vector3()).y : 1.4;
+    curQ.clear(); exprCur = {};
+    $('empty').style.display = 'none';
+    $('mname').textContent = v.meta?.name || v.meta?.title || file.name;
+    frame(shot); toast('載入完成！試試看按 Q 揮手');
+  }, err => { if (inFrame) window.createImageBitmap = cib; console.error(err); toast('讀取失敗：檔案可能損壞或格式不支援'); });
+}
+$('pick').onclick = $('pick2').onclick = () => $('file').click();
+$('file').onchange = e => loadFile(e.target.files[0]);
+addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('drag'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) stage.classList.remove('drag'); });
+addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('drag'); loadFile(e.dataTransfer.files[0]); });
+
+/* ---------- 鏡頭與背景 ---------- */
+const SHOTS = [['face', '臉部特寫'], ['half', '半身'], ['full', '全身']];
+let shot = 'half';
+function frame(k) {
+  shot = k; const h = headY;
+  const [ty, d] = k === 'face' ? [h + 0.02, 0.75] : k === 'half' ? [h - 0.22, 1.7] : [h * 0.55, h * 2.6];
+  controls.target.set(0, ty, 0); camera.position.set(0, ty + (k === 'full' ? 0.1 : 0.02), d); controls.update();
+  document.querySelectorAll('#shots .btn').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+$('shots').innerHTML = SHOTS.map(([k, n]) => `<button class="btn${k === shot ? ' on' : ''}" data-k="${k}">${n}</button>`).join('');
+$('shots').onclick = e => { const b = e.target.closest('.btn'); if (b) frame(b.dataset.k); };
+const BGS = [['夕陽', 'linear-gradient(165deg,#ffe3cf,#ffb4a2 45%,#9cc9ff)'], ['綠幕', '#00b140'], ['藍幕', '#0047bb'], ['白', '#ffffff'], ['夜', 'linear-gradient(180deg,#1d2235,#3b2f4a)']];
+$('bgs').innerHTML = BGS.map(([n, c], i) => `<button class="sw${i ? '' : ' on'}" title="${n}" aria-label="背景：${n}" data-i="${i}" style="background:${c}"></button>`).join('');
+$('bgs').onclick = e => { const b = e.target.closest('.sw'); if (!b) return; stage.style.background = BGS[b.dataset.i][1]; document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s === b)); };
+
+/* ---------- 表情 ---------- */
+const EXPRS = [['neutral', '自然'], ['happy', '開心'], ['angry', '生氣'], ['sad', '難過'], ['relaxed', '放鬆'], ['surprised', '驚訝']];
+const MOUTHS = [['aa', 'あ'], ['ih', 'い'], ['ou', 'う'], ['ee', 'え'], ['oh', 'お']];
+const ALL = ['happy', 'angry', 'sad', 'relaxed', 'surprised', 'aa', 'ih', 'ou', 'ee', 'oh', 'blink', 'blinkLeft', 'blinkRight'];
+let expr = 'neutral', mouthHold = null, exprCur = {};
+$('exprs').innerHTML = EXPRS.map(([k, n], i) => `<button class="btn${i ? '' : ' on'}" data-k="${k}">${n}<kbd>${i + 1}</kbd></button>`).join('');
+$('mouths').innerHTML = MOUTHS.map(([k, n]) => `<button class="btn" data-k="${k}">${n}</button>`).join('');
+function setExpr(k) { expr = k; document.querySelectorAll('#exprs .btn').forEach(b => b.classList.toggle('on', b.dataset.k === k)); }
+$('exprs').onclick = e => { const b = e.target.closest('.btn'); if (b) setExpr(b.dataset.k); };
+$('mouths').onpointerdown = e => { const b = e.target.closest('.btn'); if (b) { mouthHold = b.dataset.k; b.classList.add('on'); } };
+addEventListener('pointerup', () => { mouthHold = null; document.querySelectorAll('#mouths .btn').forEach(b => b.classList.remove('on')); });
+
+/* ---------- 動作（程序動畫，不需要動畫檔） ---------- */
+const ACTS = [['idle', '待機', '␣'], ['wave', '揮手打招呼', 'Q'], ['nod', '點頭', 'W'], ['shake', '搖頭', 'E'], ['bow', '鞠躬', 'R'], ['cheer', '歡呼', 'T'], ['think', '思考', 'Y']];
+const ONCE = {wave: 2.8, nod: 1.6, shake: 1.8, bow: 2.8, cheer: 2.4};
+let act = 'idle', actT = 0;
+$('acts').innerHTML = ACTS.map(([k, n, key]) => `<button class="btn${k === 'idle' ? ' on' : ''}" data-k="${k}">${n}<kbd>${key}</kbd></button>`).join('');
+function setAct(k) { act = k; actT = 0; document.querySelectorAll('#acts .btn').forEach(b => b.classList.toggle('on', b.dataset.k === k)); }
+$('acts').onclick = e => { const b = e.target.closest('.btn'); if (b) setAct(b.dataset.k); };
+
+const S = Math.sin, PI2 = Math.PI / 2;
+/* 手臂用「右側」數值描述，左側自動鏡像。旋轉順序 YZX：
+   x = 沿手臂軸扭轉（決定手掌朝向與手肘彎曲方向）、z = 抬起(-)/放下(+)、y = 往前擺(+) */
+const FING = ['Index', 'Middle', 'Ring', 'Little'], JOINT = ['Proximal', 'Intermediate', 'Distal'];
+function arm(p, side, o) {
+  const m = side === 'left' ? v => [v[0], -v[1], -v[2]] : v => v;
+  p[side + 'Shoulder'] = m(o.sh || [0, 0, 0]);
+  p[side + 'UpperArm'] = m(o.ua); p[side + 'LowerArm'] = m(o.la); p[side + 'Hand'] = m(o.hd || [0, 0, 0]);
+  const c = o.curl ?? 0.15;
+  FING.forEach(f => JOINT.forEach((j, k) => p[side + f + j] = m([0, 0, c * (k ? 1 : 0.9)])));
+  const th = o.thumb ?? 0.1;
+  p[side + 'ThumbMetacarpal'] = m([0, -th * 0.5, 0]); p[side + 'ThumbProximal'] = m([0, -th * 0.6, 0]); p[side + 'ThumbDistal'] = m([0, -th * 0.6, 0]);
+}
+const IDLE_ARM = br => ({ua: [0, 0.12, 1.25 - 0.02 * br], la: [0, 0.3, 0], hd: [0, 0, 0.05], curl: 0.25, thumb: 0.2});
+function pose(t, a, u) { // t 全域時間, a 動作, u 動作經過秒數 → { bone: [x,y,z] }
+  const br = S(t * 1.6);
+  const p = {
+    spine: [0.02 * br, 0, 0.015 * S(t * 0.8)], chest: [0.015 * S(t * 1.6 + 0.5), 0, 0],
+    neck: [0, 0.03 * S(t * 0.5), 0], head: [0, 0.04 * S(t * 0.5 + 1), 0.025 * S(t * 0.7)]
+  };
+  arm(p, 'right', IDLE_ARM(br)); arm(p, 'left', IDLE_ARM(br));
+  const env = (T, i = 0.4, o = 0.6) => Math.min(1, u / i, Math.max(0, (T - u) / o));
+  if (a === 'wave') {
+    arm(p, 'right', {sh: [0, 0, -0.12], ua: [-PI2, 0.3, 0.7], la: [0, 2.05 + 0.32 * S(u * 9), 0], hd: [0, 0, 0], curl: 0.05, thumb: 0});
+    p.head[2] += 0.06; p.spine[2] -= 0.03;
+  }
+  if (a === 'nod') { const k = S(u * Math.PI / 0.8) ** 2; p.head[0] += 0.3 * k; p.neck[0] += 0.12 * k; }
+  if (a === 'shake') { const k = S(u * Math.PI * 3.2) * (1 - u / ONCE.shake); p.head[1] += 0.38 * k; p.neck[1] += 0.12 * k; }
+  if (a === 'bow') {
+    const k = env(ONCE.bow, 0.7, 0.9); p.spine[0] += 0.45 * k; p.chest[0] += 0.18 * k; p.head[0] += 0.15 * k;
+    const ba = {ua: [0, 0.12 + 0.25 * k, 1.25], la: [0, 0.3, 0], curl: 0.25, thumb: 0.2}; arm(p, 'right', ba); arm(p, 'left', ba);
+  }
+  if (a === 'cheer') {
+    const w = 0.12 * S(u * 10), ca = {sh: [0, 0, -0.3 - w], ua: [-PI2, 0.2, -0.85 - w], la: [0, 0.3, 0], curl: 1.4, thumb: 1};
+    arm(p, 'right', ca); arm(p, 'left', ca);
+    p.spine[0] -= 0.05 + 0.04 * Math.abs(S(u * 10)); p.head[0] -= 0.1;
+  }
+  if (a === 'think') {
+    arm(p, 'right', {ua: [-0.7, 1.5, 0.6], la: [0, 2.3, 0], hd: [0, 0, 0.3], curl: 1.3, thumb: 0.6});
+    arm(p, 'left', {ua: [-0.3, 1.2, 1.2], la: [0, 1.6, 0], hd: [0, 0, 0], curl: 0.5, thumb: 0.2});
+    p.head[2] += 0.12; p.head[0] += 0.08; p.neck[1] -= 0.08;
+  }
+  return p;
+}
+const ACT_FACE = {wave: {happy: 0.6}, cheer: {happy: 1}, think: {relaxed: 0.3}, bow: {relaxed: 0.5}};
+
+/* ---------- 攝影機追蹤（MediaPipe Face Landmarker） ---------- */
+let landmarker = null, poseLm = null, handLm = null, vision = null, fileset = null, stream = null, camFace = null, camHead = null, bodyArms = null, lastVT = -1;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34', MODELS = 'https://storage.googleapis.com/mediapipe-models/';
+async function mp() {
+  if (!vision) { vision = await import(MP + '/vision_bundle.mjs'); fileset = await vision.FilesetResolver.forVisionTasks(MP + '/wasm'); }
+  return vision;
+}
+async function loadBody() {
+  if (poseLm && handLm) return;
+  $('camst').textContent = '下載身體追蹤模型…';
+  try {
+    const v = await mp();
+    poseLm ||= await v.PoseLandmarker.createFromOptions(fileset, {baseOptions: {modelAssetPath: MODELS + 'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'GPU'}, runningMode: 'VIDEO', numPoses: 1});
+    handLm ||= await v.HandLandmarker.createFromOptions(fileset, {baseOptions: {modelAssetPath: MODELS + 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU'}, runningMode: 'VIDEO', numHands: 2});
+  } catch (e) { console.error(e); toast('身體追蹤模型下載失敗，請確認網路', 4000); $('bodyOn').checked = false; }
+  if (stream) $('camst').textContent = '追蹤中';
+}
+$('bodyOn').onchange = e => { if (e.target.checked && stream) loadBody(); if (!e.target.checked) bodyArms = null; };
+const video = $('video');
+async function camStart() {
+  $('camst').textContent = '啟動中…';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480, facingMode: 'user'}, audio: false});
+  } catch (e) {
+    $('camOn').checked = false; $('camst').textContent = '無法使用';
+    toast(window.self !== window.top ? '這個預覽視窗不允許用攝影機：請下載 HTML 檔，用 Chrome 直接開啟' : '找不到攝影機，或瀏覽器拒絕了權限', 5000);
+    return;
+  }
+  video.srcObject = stream; await video.play(); video.classList.add('on');
+  if (!landmarker) {
+    $('camst').textContent = '下載追蹤模型…';
+    try {
+      const v = await mp();
+      landmarker = await v.FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: {modelAssetPath: MODELS + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU'},
+        runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true
+      });
+    } catch (e) { console.error(e); toast('追蹤模型下載失敗，請確認網路', 4000); camStop(); $('camOn').checked = false; return; }
+  }
+  if ($('bodyOn').checked) await loadBody();
+  $('camst').textContent = '追蹤中';
+}
+function camStop() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; camFace = camHead = bodyArms = null; video.classList.remove('on'); $('camst').textContent = '關閉';
+}
+$('camOn').onchange = e => e.target.checked ? camStart() : camStop();
+const ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+const m4 = new THREE.Matrix4(), eul = new THREE.Euler();
+function track() {
+  if (!landmarker || !stream || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const now = performance.now();
+  if ($('bodyOn').checked && poseLm && handLm) trackBody(now);
+  const r = landmarker.detectForVideo(video, now);
+  const bs = r.faceBlendshapes?.[0]?.categories;
+  if (!bs) { camFace = null; $('camst').textContent = '找不到臉'; return; }
+  $('camst').textContent = '追蹤中';
+  const b = {}; bs.forEach(c => b[c.categoryName] = c.score);
+  const mir = $('mirror').checked, avg = (x, y) => (b[x] + b[y]) / 2;
+  const bl = ramp(b.eyeBlinkLeft, 0.35, 0.7), brr = ramp(b.eyeBlinkRight, 0.35, 0.7);
+  camFace = {
+    blinkLeft: mir ? brr : bl, blinkRight: mir ? bl : brr,
+    aa: ramp(b.jawOpen, 0.05, 0.5), ou: ramp(b.mouthPucker, 0.3, 0.8), oh: ramp(b.mouthFunnel, 0.15, 0.5),
+    ee: ramp(avg('mouthStretchLeft', 'mouthStretchRight'), 0.15, 0.5), ih: ramp(avg('mouthPressLeft', 'mouthPressRight'), 0.3, 0.7) * 0.5,
+    happy: ramp(avg('mouthSmileLeft', 'mouthSmileRight'), 0.25, 0.8) * 0.8,
+    sad: ramp(avg('mouthFrownLeft', 'mouthFrownRight'), 0.2, 0.6), angry: ramp(avg('browDownLeft', 'browDownRight'), 0.35, 0.8),
+    surprised: ramp((b.browInnerUp + avg('eyeWideLeft', 'eyeWideRight')) / 2, 0.3, 0.7)
+  };
+  const mt = r.facialTransformationMatrixes?.[0];
+  if (mt) { m4.fromArray(mt.data); eul.setFromRotationMatrix(m4); camHead = [eul.x, mir ? -eul.y : eul.y, mir ? -eul.z : eul.z]; }
+}
+
+/* 手臂與手指：MediaPipe Pose + Hand → 模型空間方向（模型面向 +Z） */
+const FINGER_IDX = {Thumb: [1, 2, 3, 4], Index: [5, 6, 7, 8], Middle: [9, 10, 11, 12], Ring: [13, 14, 15, 16], Little: [17, 18, 19, 20]};
+function trackBody(now) {
+  const pr = poseLm.detectForVideo(video, now), wl = pr.worldLandmarks?.[0], lm = pr.landmarks?.[0];
+  if (!wl) { bodyArms = null; return; }
+  const mir = $('mirror').checked;
+  const V = q => new THREE.Vector3(mir ? -q.x : q.x, -q.y, -q.z);
+  const hr = handLm.detectForVideo(video, now);
+  const out = bodyArms || {};
+  for (const side of ['left', 'right']) {
+    const person = (side === 'left') !== mir ? 'left' : 'right'; // 鏡像時，使用者的右手驅動模型的左手
+    const [s, e, w] = person === 'left' ? [11, 13, 15] : [12, 14, 16];
+    if (lm[e].visibility < 0.5 || lm[w].visibility < 0.5) { delete out[side]; continue; }
+    const ua = V(wl[e]).sub(V(wl[s])).normalize(), la = V(wl[w]).sub(V(wl[e])).normalize();
+    const o = out[side] || (out[side] = {ua: ua.clone(), la: la.clone(), hand: null, curl: {}});
+    o.ua.lerp(ua, 0.5).normalize(); o.la.lerp(la, 0.5).normalize();
+    // 找最靠近這隻手腕的手部偵測結果
+    let best = -1, bd = 0.12;
+    (hr.landmarks || []).forEach((h, i) => { const d = Math.hypot(h[0].x - lm[w].x, h[0].y - lm[w].y); if (d < bd) { bd = d; best = i; } });
+    if (best < 0) { o.hand = null; continue; }
+    const hw = hr.worldLandmarks[best], P = i => V(hw[i]);
+    const hd = P(9).sub(P(0)).normalize();
+    o.hand = o.hand ? o.hand.lerp(hd, 0.5).normalize() : hd;
+    for (const [f, [a, b, c, d]] of Object.entries(FINGER_IDX)) {
+      const v1 = P(b).sub(P(a)), v2 = P(d).sub(P(b)), ang = v1.angleTo(v2);
+      const cv = Math.min(1, ang / (f === 'Thumb' ? 1.2 : 2.0)) * (f === 'Thumb' ? 1 : 1.45);
+      o.curl[f] = o.curl[f] == null ? cv : o.curl[f] * 0.5 + cv * 0.5;
+    }
+  }
+  bodyArms = (out.left || out.right) ? out : null;
+}
+// 讓骨頭從「靜止方向」轉向「目標世界方向」，回傳區域旋轉
+const _pq = new THREE.Quaternion(), _d = new THREE.Vector3();
+function aimBone(node, child, worldDir) {
+  node.parent.getWorldQuaternion(_pq);
+  _d.copy(worldDir).applyQuaternion(_pq.invert());
+  return new THREE.Quaternion().setFromUnitVectors(child.position.clone().normalize(), _d.normalize());
+}
+function applyBody(p) {
+  const h = vrm.humanoid, N = n => h.getNormalizedBoneNode(n);
+  for (const side of ['left', 'right']) {
+    const o = bodyArms[side]; if (!o) continue;
+    const ua = N(side + 'UpperArm'), la = N(side + 'LowerArm'), hd = N(side + 'Hand'), mid = N(side + 'MiddleProximal');
+    if (!ua || !la || !hd) continue;
+    const sh = N(side + 'Shoulder'); if (sh) { sh.quaternion.identity(); p[side + 'Shoulder'] = sh.quaternion.clone(); }
+    const qa = aimBone(ua, la, o.ua); ua.quaternion.copy(qa); ua.updateWorldMatrix(true, false); p[side + 'UpperArm'] = qa;
+    const qb = aimBone(la, hd, o.la); la.quaternion.copy(qb); la.updateWorldMatrix(false, false); p[side + 'LowerArm'] = qb;
+    if (o.hand && mid) { const qh = aimBone(hd, mid, o.hand); p[side + 'Hand'] = qh; }
+    const m = side === 'left' ? -1 : 1;
+    for (const f of FING) if (o.curl[f] != null) JOINT.forEach((j, k) => p[side + f + j] = [0, 0, m * o.curl[f] * (k ? 1 : 0.9)]);
+    if (o.curl.Thumb != null) { const c = o.curl.Thumb; p[side + 'ThumbMetacarpal'] = [0, -m * c * 0.5, 0]; p[side + 'ThumbProximal'] = [0, -m * c * 0.6, 0]; p[side + 'ThumbDistal'] = [0, -m * c * 0.6, 0]; }
+  }
+}
+
+/* ---------- 錄製與匯出 VRMA ---------- */
+const HB = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'leftToes', 'rightUpperLeg', 'rightLowerLeg', 'rightFoot', 'rightToes',
+  ...['left', 'right'].flatMap(s => [s + 'Shoulder', s + 'UpperArm', s + 'LowerArm', s + 'Hand', s + 'ThumbMetacarpal', s + 'ThumbProximal', s + 'ThumbDistal',
+    ...FING.flatMap(f => JOINT.map(j => s + f + j))])];
+let rec = null, take = null;
+$('rec').onclick = () => {
+  if (!vrm) { toast('請先載入模型'); return; }
+  if (rec) return stopRec();
+  rec = {frames: [], t0: clock.getElapsed(), next: 0};
+  $('rec').textContent = '■ 停止'; $('rec').classList.add('rec'); $('dl').disabled = true;
+};
+function stopRec() {
+  take = rec.frames.length > 1 ? rec : null; rec = null;
+  $('rec').textContent = '● 開始錄製'; $('rec').classList.remove('rec');
+  $('dl').disabled = !take; $('recst').textContent = take ? `已錄 ${take.frames.at(-1).t.toFixed(1)} 秒` : '可帶進 Blender';
+}
+function recordFrame(t) {
+  const u = t - rec.t0; if (u < rec.next) return;
+  rec.next = u + 1 / 30;
+  const h = vrm.humanoid, f = {t: u, q: {}, ex: {}};
+  for (const n of HB) { const nd = h.getNormalizedBoneNode(n); if (nd) f.q[n] = nd.quaternion.toArray(); }
+  f.hips = h.getNormalizedBoneNode('hips').position.toArray();
+  for (const n of ALL) f.ex[n] = exprCur[n] || 0;
+  rec.frames.push(f);
+  $('recst').textContent = `錄製中 ${u.toFixed(1)} 秒`;
+  if (u >= 60) stopRec();
+}
+function buildVRMA(frames) {
+  const h = vrm.humanoid, v0 = vrm.meta?.metaVersion === '0';
+  const fq = a => v0 ? [-a[0], a[1], -a[2], a[3]] : a, fp = a => v0 ? [-a[0], a[1], -a[2]] : a; // VRM0 的正規化空間轉成 VRM1
+  const bones = HB.filter(n => h.getNormalizedBoneNode(n)), idx = new Map(bones.map((n, i) => [h.getNormalizedBoneNode(n), i]));
+  const nodes = bones.map(n => ({name: n, translation: fp(h.getNormalizedBoneNode(n).position.toArray())}));
+  bones.forEach((n, i) => { let a = h.getNormalizedBoneNode(n).parent; while (a && !idx.has(a)) a = a.parent; if (a) (nodes[idx.get(a)].children ||= []).push(i); });
+  const exprs = ALL.filter(n => vrm.expressionManager?.getExpression(n));
+  const ex0 = nodes.length; exprs.forEach(n => nodes.push({name: 'expression_' + n, translation: [0, 0, 0]}));
+  const N = frames.length, parts = [], views = [], accs = [], samplers = [], channels = [];
+  let off = 0;
+  const add = (arr, type, extra = {}) => { const b = new Float32Array(arr); views.push({buffer: 0, byteOffset: off, byteLength: b.byteLength}); parts.push(b); off += b.byteLength;
+    accs.push({bufferView: views.length - 1, componentType: 5126, count: N, type, ...extra}); return accs.length - 1; };
+  const times = frames.map(f => f.t), tin = add(times, 'SCALAR', {min: [times[0]], max: [times[N - 1]]});
+  bones.forEach((n, i) => { channels.push({sampler: samplers.length, target: {node: i, path: 'rotation'}}); samplers.push({input: tin, output: add(frames.flatMap(f => fq(f.q[n])), 'VEC4'), interpolation: 'LINEAR'}); });
+  channels.push({sampler: samplers.length, target: {node: 0, path: 'translation'}}); samplers.push({input: tin, output: add(frames.flatMap(f => fp(f.hips)), 'VEC3'), interpolation: 'LINEAR'});
+  exprs.forEach((n, i) => { channels.push({sampler: samplers.length, target: {node: ex0 + i, path: 'translation'}}); samplers.push({input: tin, output: add(frames.flatMap(f => [f.ex[n], 0, 0]), 'VEC3'), interpolation: 'LINEAR'}); });
+  const gltf = {asset: {version: '2.0', generator: 'VRoid 直播小舞台'}, scene: 0, scenes: [{nodes: [0, ...exprs.map((_, i) => ex0 + i)]}], nodes,
+    buffers: [{byteLength: off}], bufferViews: views, accessors: accs, animations: [{name: 'take', channels, samplers}],
+    extensionsUsed: ['VRMC_vrm_animation'],
+    extensions: {VRMC_vrm_animation: {specVersion: '1.0', humanoid: {humanBones: Object.fromEntries(bones.map((n, i) => [n, {node: i}]))},
+      expressions: {preset: Object.fromEntries(exprs.map((n, i) => [n, {node: ex0 + i}]))}}}};
+  let json = new TextEncoder().encode(JSON.stringify(gltf)); const jl = (json.length + 3) & ~3, bl = (off + 3) & ~3;
+  const glb = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(glb.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); glb.set(json, 20); glb.fill(0x20, 20 + json.length, 20 + jl);
+  const b0 = 20 + jl; dv.setUint32(b0, bl, true); dv.setUint32(b0 + 4, 0x004E4942, true);
+  let o2 = b0 + 8; for (const pt of parts) { glb.set(new Uint8Array(pt.buffer), o2); o2 += pt.byteLength; }
+  return glb;
+}
+$('dl').onclick = () => {
+  if (!take) return;
+  if (window.self !== window.top) { toast('這個預覽視窗不允許下載：請下載 HTML 檔，用 Chrome 直接開啟', 5000); return; }
+  const url = URL.createObjectURL(new Blob([buildVRMA(take.frames)], {type: 'application/octet-stream'}));
+  const a = document.createElement('a'); a.href = url; a.download = 'motion.vrma'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+};
+
+/* ---------- 每格更新 ---------- */
+const curQ = new Map(), tq = new THREE.Quaternion(), te = new THREE.Euler(0, 0, 0, 'YZX');
+let blinkNext = 2, blinkT = -1, talkV = 0, talkNext = 0;
+const clock = new THREE.Timer();
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!$('look').checked) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  const v = new THREE.Vector3((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1, 0.5).unproject(camera);
+  lookTarget.position.copy(camera.position).add(v.sub(camera.position).normalize().multiplyScalar(1.5));
+});
+function tick() {
+  clock.update(); const dt = Math.min(clock.getDelta(), 0.1), t = clock.getElapsed();
+  if (vrm) {
+    actT += dt;
+    if (ONCE[act] && actT > ONCE[act]) setAct('idle');
+    track();
+    const p = pose(t, act, actT);
+    if (camHead) { const [x, y, z] = camHead; p.head[0] += x * 0.6; p.head[1] += y * 0.6; p.head[2] += z * 0.6; p.neck[0] += x * 0.4; p.neck[1] += y * 0.4; p.neck[2] += z * 0.4; }
+    if (bodyArms) applyBody(p);
+    const k = 1 - Math.exp(-dt * 10), v0 = vrm.meta?.metaVersion === '0';
+    for (const name in p) {
+      const node = vrm.humanoid.getNormalizedBoneNode(name); if (!node) continue;
+      if (p[name].isQuaternion) tq.copy(p[name]);
+      else { tq.setFromEuler(te.set(p[name][0], p[name][1], p[name][2], 'YZX')); if (v0) tq.set(-tq.x, tq.y, -tq.z, tq.w); } // VRM0 的正規化骨架前後相反
+      if (!curQ.has(name)) curQ.set(name, node.quaternion.clone());
+      const q = curQ.get(name).slerp(tq, camHead && (name === 'head' || name === 'neck') ? 0.5 : k);
+      node.quaternion.copy(q);
+    }
+    // 表情目標值
+    const amt = +$('amt').value, tgt = {};
+    ALL.forEach(n => tgt[n] = 0);
+    if (expr !== 'neutral') tgt[expr] = amt;
+    for (const [n, v] of Object.entries(ACT_FACE[act] || {})) tgt[n] = Math.max(tgt[n], v * amt);
+    if (camFace) for (const [n, v] of Object.entries(camFace)) tgt[n] = Math.max(tgt[n], v);
+    else if ($('blink').checked && tgt.happy < 0.5) {
+      if (t > blinkNext) { blinkT = t; blinkNext = t + 2 + Math.random() * 4; }
+      const u = t - blinkT; if (u < 0.18) tgt.blink = S(u / 0.18 * Math.PI);
+    }
+    if ($('talk').checked) { if (t > talkNext) { talkV = Math.random() < 0.25 ? 0 : 0.3 + Math.random() * 0.7; talkNext = t + 0.08 + Math.random() * 0.12; } tgt.aa = Math.max(tgt.aa, talkV); }
+    if (mouthHold) tgt[mouthHold] = 1;
+    const em = vrm.expressionManager;
+    if (em) for (const n of ALL) {
+      exprCur[n] = (exprCur[n] || 0) + (tgt[n] - (exprCur[n] || 0)) * Math.min(1, dt * (n.startsWith('blink') ? 30 : 12));
+      if (em.getExpression(n)) em.setValue(n, exprCur[n]);
+    }
+    if (!$('look').checked) lookTarget.position.copy(camera.position);
+    vrm.update(dt);
+    if (rec) recordFrame(t);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* ---------- 鍵盤 ---------- */
+const KEY_ACT = {q: 'wave', w: 'nod', e: 'shake', r: 'bow', t: 'cheer', y: 'think', ' ': 'idle'};
+addEventListener('keydown', e => {
+  if (e.target.matches('input[type=range]') || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '6') setExpr(EXPRS[+k - 1][0]);
+  else if (KEY_ACT[k]) { e.preventDefault(); setAct(KEY_ACT[k]); }
+  else if (k === 'm') $('talk').checked = !$('talk').checked;
+});
+}
+
+/* ---------- 網站版：有 default.vrm 就自動載入當預設角色 ---------- */
+(async () => {
+  try {
+    const r = await fetch('default.vrm', {cache: 'no-cache'});
+    if (!r.ok || vrm) return;
+    const blob = await r.blob();
+    if (!vrm) loadFile(new File([blob], 'default.vrm'));
+  } catch (e) { /* 沒有預設角色就維持「把 .vrm 檔拖進來」 */ }
+})();
+</script>
+</body>
+</html>

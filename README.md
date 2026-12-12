@@ -43,3 +43,8 @@
 - 複製工具頁 `<script>` 裡的 i18n 小段：`KEY = 'aniki-tools-lang'`（全站共用）、右上角 `#langBtn`、`L(中文, English)`、`onLang(fn)`。
 - 固定文字加 `data-t="key"`，在 EN 字典放英文；程式裡的訊息用 `L('中文', 'English')`。
 - 入口頁 `tools` 陣列每個工具加 `name_en`、`desc_en`。
+
+## 搜尋引擎和分享預覽（新頁照這個做）
+- 根目錄的 `sitemap.xml` 列出所有頁面，新頁要加一行；`robots.txt` 指向它。
+- 每頁 `<head>` 裡要有：`<title>作品名｜3D 教學小工具</title>`、`meta description`（一兩句寫實說明做什麼）、`link rel="canonical"`（這頁的完整網址）、`og:title`／`og:description`／`og:url` 和 `twitter:card` 那幾行。照現有工具頁複製改字即可。
+- 分享預覽圖（`og:image`）還沒有，之後做好封面再補。

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [照片變 3D 點雲](tools/pointcloud/) | 一張照片 → AI 估深度 → 點雲、網格、高斯潑濺，可下載 | v1.6 |
 | [3D 檢視器](tools/viewer/) | 拖進模型看尺寸、面數、貼圖；支援 .glb .gltf .fbx .obj .stl .ply .spz .splat | v1.0 |
-| [居家空氣流動規劃器](tools/airflow/) | 畫格局、放設備，看空氣怎麼流、哪間會悶 | v1.1 |
+| [居家空氣流動規劃器](tools/airflow/) | 畫格局、放設備，看空氣怎麼流、哪間會悶 | v1.2 |
 | [序列圖轉 MP4](tools/seq2mp4/) | Unreal MRQ 序列圖 → MP4，在瀏覽器裡轉檔 | v1.0 |
 | [Low Poly 色票產生器](tools/lowpoly-palette/) | 設計圖 → 16 色 4×4 色票貼圖（原名攤車色票產生器） | v1.0 |
 | [VRoid 直播小舞台](tools/vroid-stage/) | 載入 .vrm，表情、動作、攝影機追蹤，錄成 .vrma（互動工具） | v1.0 |

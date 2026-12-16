@@ -232,10 +232,11 @@ th{font-weight:500;color:var(--mute)}
 </div>
 
 <footer class="sitefoot">
-  <p data-t="dates">製作日期：2026-12-07 · 最後更新：2026-12-13（v1.1）· <a href="../../">更多 3D 教學小工具</a></p>
+  <p data-t="dates">製作日期：2026-12-07 · 最後更新：2026-12-16（v1.2）· <a href="../../">更多 3D 教學小工具</a></p>
   <details>
     <summary data-t="changelog">更新紀錄</summary>
     <ul>
+      <li data-t="cl12">v1.2（2026-12-16）：修正 v1.1 造成時鐘停住、數值不會變的問題。</li>
       <li data-t="cl11">v1.1（2026-12-13）：加上中 / EN 切換（第一次照瀏覽器語言，之後記住選擇，和網站其他工具共用）。</li>
       <li data-t="cl10">v1.0（2026-12-12）：放上網站。格點畫房間、門窗與開口，新風機、全熱交換器、排風扇、抽油煙機、清淨機，室內外污染源，CO₂ / PM2.5 / TVOC / 空氣齡四種圖層，比較基準，格局存在自己的瀏覽器。第一次打開會載入兩房公寓範例。</li>
     </ul>
@@ -329,8 +330,9 @@ th{font-weight:500;color:var(--mute)}
       "modelList": "\n        <li>Pressure: one pressure per room (a multizone model, the same idea as NIST CONTAM). Doors and windows use the orifice equation, wind pressure is reduced by orientation and lane shelter, and fans use a linear fan curve.</li>\n        <li>Flow inside rooms: 2D potential flow. It shows fresh air taking shortcuts and stagnant corners, but not jets or eddies.</li>\n        <li>Concentration: upwind advection plus turbulent mixing. Doors and windows also get a two-way exchange (standing in for temperature-driven flow).</li>\n        <li>Outdoor sources: the outdoor flow field is not simulated. The added level outside each opening is estimated as emission ÷ dilution airflow × distance falloff, and is cut sharply for sources on the other side of the building.</li>\n        <li>CO₂ about 18 L/h per person; gas stove CO₂ about 0.14 m³/h; PM2.5 settling 0.2/h; TVOC converted to ppm as toluene.</li>\n        <li>Reference values follow Taiwan's indoor air quality standards: CO₂ 1000 ppm (8 h), PM2.5 35 µg/m³ (24 h), TVOC 0.56 ppm (1 h). An air age of 60 min is about one air change per hour.</li>\n        <li>Temperature, humidity, stack effect and vertical layering are not included. Use it for trends and comparisons; absolute values need real measurements to calibrate.</li>\n      ",
       "shareLbl": "Useful? Share it",
       "copyLink": "Copy link",
-      "dates": "Made: 2026-12-07 · Last updated: 2026-12-13 (v1.1) · <a href=\"../../\">More tiny teaching tools</a>",
+      "dates": "Made: 2026-12-07 · Last updated: 2026-12-16 (v1.2) · <a href=\"../../\">More tiny teaching tools</a>",
       "changelog": "Changelog",
+      "cl12": "v1.2 (2026-12-16): fixed the v1.1 bug that froze the clock and the readings.",
       "cl11": "v1.1 (2026-12-13): added the 中 / EN switch (follows your browser language the first time, then remembers your choice across the site).",
       "cl10": "v1.0 (2026-12-12): put on the site. Draw rooms, doors, windows and openings on a grid; fresh-air unit, ERV, exhaust fan, range hood and air purifier; indoor and outdoor pollution sources; CO₂ / PM2.5 / TVOC / air age layers; baseline comparison; layouts saved in your own browser. Opens with a two-bedroom example apartment the first time."
   };
@@ -568,12 +570,12 @@ function seg(f){const i=f.a%GW,j=(f.a/GW)|0,c=CS;
 function ln(x0,y0,x1,y1){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}
 let drag=null,hover=null;
 function draw(){
-  readCol();const c=CS,L=LY[layer];g.setTransform(dpr,0,0,dpr,0,0);
+  readCol();const c=CS,Ly=LY[layer];g.setTransform(dpr,0,0,dpr,0,0);
   g.fillStyle=col.soft;g.fillRect(0,0,GW*c,GH*c);
   g.lineWidth=1;for(let i=0;i<=GW;i++){g.strokeStyle=i%2?col.lineF:col.line;ln(i*c+.5,0,i*c+.5,GH*c);}
   for(let j=0;j<=GH;j++){g.strokeStyle=j%2?col.lineF:col.line;ln(0,j*c+.5,GW*c,j*c+.5);}
   g.fillStyle=col.paper;for(const k of active){g.fillRect((k%GW)*c,((k/GW)|0)*c,c,c);}
-  for(const k of active){g.fillStyle=heat(C[k*4+L.s]*L.k/L.thr,0.78);g.fillRect((k%GW)*c,((k/GW)|0)*c,c+.5,c+.5);}
+  for(const k of active){g.fillStyle=heat(C[k*4+Ly.s]*Ly.k/Ly.thr,0.78);g.fillRect((k%GW)*c,((k/GW)|0)*c,c+.5,c+.5);}
   if(arrows){g.lineCap='round';for(const k of active){const sp=Math.hypot(vx[k],vy[k]);if(sp<0.002)continue;const t=Math.min(1,Math.sqrt(sp/0.25)),Ln=c*(0.2+0.6*t),ux=vx[k]/sp,uy=vy[k]/sp,cx=((k%GW)+.5)*c,cy=(((k/GW)|0)+.5)*c;
     const x1=cx+ux*Ln/2,y1=cy+uy*Ln/2,h=c*0.2;g.strokeStyle=`rgba(${col.arr},${0.3+0.6*t})`;g.lineWidth=1+1.2*t;ln(cx-ux*Ln/2,cy-uy*Ln/2,x1,y1);
     for(const sg of[0.5,-0.5]){const cs=Math.cos(sg),sn=Math.sin(sg);ln(x1,y1,x1-h*(ux*cs-uy*sn),y1-h*(uy*cs+ux*sn));}}}
@@ -585,10 +587,10 @@ function draw(){
     else if(o.k==='arch'){g.strokeStyle=col.mute;g.lineWidth=1;g.setLineDash([1,4]);ln(x0,y0,x1,y1);g.setLineDash([]);}
     else{g.strokeStyle=o.open>0?'rgba(98,160,242,.55)':col.blue;g.lineWidth=6;ln(x0,y0,x1,y1);g.strokeStyle=col.paper;g.lineWidth=1.5;ln(x0,y0,x1,y1);}}
   g.textAlign='center';g.textBaseline='middle';
-  zones.forEach((k,z)=>{const r=S.rooms[k];let n=0,sx=0,sy=0,v=0;for(const q of active)if(owner[q]===k){n++;sx+=q%GW;sy+=(q/GW)|0;v+=C[q*4+L.s];}
+  zones.forEach((k,z)=>{const r=S.rooms[k];let n=0,sx=0,sy=0,v=0;for(const q of active)if(owner[q]===k){n++;sx+=q%GW;sy+=(q/GW)|0;v+=C[q*4+Ly.s];}
     if(!n)return;const cx=(sx/n+.5)*c,cy=(sy/n+.5)*c;const isSel=sel&&sel.id===r.id;
     g.font=`700 ${Math.max(12,c*0.62)}px "Noto Sans TC",sans-serif`;g.lineWidth=4;g.strokeStyle=col.paper;g.fillStyle=isSel?col.acc:col.ink;g.strokeText(r.name,cx,cy-c*0.4);g.fillText(r.name,cx,cy-c*0.4);
-    g.font=`500 ${Math.max(11,c*0.52)}px "Noto Sans TC",sans-serif`;const t=`${L.f(v/n*L.k)} ${L.u}`;g.strokeText(t,cx,cy+c*0.35);g.fillText(t,cx,cy+c*0.35);});
+    g.font=`500 ${Math.max(11,c*0.52)}px "Noto Sans TC",sans-serif`;const t=`${Ly.f(v/n*Ly.k)} ${Ly.u}`;g.strokeText(t,cx,cy+c*0.35);g.fillText(t,cx,cy+c*0.35);});
   {const h=(simT%86400)/3600;for(const it of S.items){if(!SPEC[it.t].ext||it._c<0||!extOn(it,h))continue;const cx=(it.x+.5)*c,cy=(it.y+.5)*c,r=c*6,gr=g.createRadialGradient(cx,cy,0,cx,cy,r);
     gr.addColorStop(0,'rgba(150,90,40,.45)');gr.addColorStop(1,'rgba(150,90,40,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();}}
   const cnt={};

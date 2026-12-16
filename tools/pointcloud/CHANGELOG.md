@@ -1,5 +1,17 @@
 # 更新紀錄：照片變 3D 點雲
 
+## v1.7（2026-12-16）
+- 頁面底下新增「延伸學習 / Go further」區塊，中英都有：
+  - 手機掃描：RealityScan Mobile（網格）、Scaniverse（Classic 模式免費高斯潑濺）。
+  - 攝影測量：RealityScan 桌面版（教育用途免費、附練習照片組）、Meshroom。
+  - 高斯潑濺：Postshot（免費版不能匯出 PLY）、SuperSplat 編輯器。
+  - AI 單張圖生成 3D：Hugging Face 上的 TRELLIS.2、Hunyuan3D-2.1、Stable Fast 3D。
+  - 影片與讀物：Computerphile、Corridor Crew、RealityScan 官方教學、Hugging Face 介紹文章。
+  - 範例：SuperSplat 社群場景、Sketchfab 文化資產掃描。
+  - 進 UE 5.4（XGRIDS LCC 外掛免費版，沒有碰撞）和 Blender（5.3 內建、5.2 用 KIRI 3DGS Render）。
+- 右側面板加上跳到延伸學習的連結；「為什麼轉到側面會破」改成指向這一區。
+- 所有工具和價格在 2026-12-16 查證。
+
 ## v1.6（2026-12-12）
 - 右上角「中 / EN」切換：第一次打開照瀏覽器語言，選擇會記住，入口頁也一樣。
 - 大小滑桿跟著顯示模式：點雲調點的大小、高斯潑濺調高斯大小（下載的 .ply 也照這個大小）、網格不顯示。

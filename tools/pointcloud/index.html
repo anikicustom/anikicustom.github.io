@@ -83,6 +83,17 @@ header{position:relative;padding-right:96px}
 .lang span.on{color:var(--acc);font-weight:700}
 .lang:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 #psizeRow[hidden],#gsizeRow[hidden]{display:none}
+section.learn{max-width:1400px;margin:0 auto 28px;padding:18px;border-top:1px solid var(--line)}
+section.learn h2{font-size:22px;margin:0 0 6px;font-weight:700}
+section.learn .lead{color:var(--mute);font-size:15px;margin:0 0 14px;max-width:72ch}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.lgrid>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.lgrid h3{font-size:17px;margin:0 0 6px;font-weight:600;color:var(--acc)}
+.lgrid ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px}
+.lgrid li{margin:4px 0}
+.lgrid a,.tolearn{color:var(--acc2);text-underline-offset:3px}
+.lgrid a:focus-visible,.tolearn:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.tolearn{font-size:15px;display:inline-block;min-height:32px}
 </style>
 <script data-goatcounter="https://anikitools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -151,6 +162,7 @@ header{position:relative;padding-right:96px}
       <a id="shLine" href="#" target="_blank" rel="noopener">LINE</a>
       <a id="shFb" href="#" target="_blank" rel="noopener">Facebook</a>
     </div>
+    <a class="tolearn" href="#learn" data-t="toLearn">想做出真正的 3D？看下面的延伸學習 ↓</a>
     <div id="msg" role="status"></div>
     <div class="thumbs">
       <figure><canvas id="tPhoto" width="320" height="240"></canvas><figcaption data-t="capPhoto">原始照片</figcaption></figure>
@@ -161,17 +173,32 @@ header{position:relative;padding-right:96px}
 
 <section class="info">
   <div data-t="i1"><h2>剛剛發生了什麼</h2><p>照片只有平面的顏色。這裡用的 AI 模型叫 <em>Depth Anything V2</em>，它看過大量照片，學會「從一張圖猜遠近」。我們把每個像素依照猜出來的距離往後推，就得到一團有前後關係的彩色點。</p></div>
-  <div data-t="i2"><h2>為什麼轉到側面會破</h2><p>相機只拍到正面，物體背後完全沒有資料，所以轉太多角度會看到一片片「紙板」。要補齊背面，就要用多張照片或生成式 3D 模型，這就是下一步的主題。</p></div>
+  <div data-t="i2"><h2>為什麼轉到側面會破</h2><p>相機只拍到正面，物體背後完全沒有資料，所以轉太多角度會看到一片片「紙板」。要補齊背面，就要用多張照片或生成式 3D 模型，方法整理在頁面最下面的「延伸學習」。</p></div>
   <div data-t="i3"><h2>拿進 Blender</h2><p>點雲 .ply 用 <em>File › Import › Stanford PLY</em>；網格 .glb 用 <em>File › Import › glTF</em>，已經帶照片貼圖；高斯潑濺 .ply 可用 <em>KIRI 3DGS Render</em> 外掛匯入，或丟進 SuperSplat 網頁看。三種檔案的位置和大小互相對得上，都是 Z 朝上。</p></div>
   <div data-t="i5"><h2>關於高斯潑濺</h2><p>這裡每顆高斯都是照著表面方向擺的扁橢圓，地面、牆面斜著看的地方會拉成長橢圓。真正的高斯潑濺是用很多張不同角度的照片訓練出來的，形狀、大小各不相同，還能表現反光；單張照片只能做到這裡，剛好拿來當入門比較。</p></div>
   <div data-t="i4"><h2>關於這頁</h2><p>全部在你的瀏覽器裡計算，照片不會上傳到任何地方。第一次開啟要下載約 27 MB 的模型，之後會快很多。</p></div>
 </section>
 
+<section class="learn" id="learn" aria-labelledby="learnH">
+  <h2 id="learnH" data-t="learnH">延伸學習：從一張照片到真正的 3D</h2>
+  <p class="lead" data-t="learnIntro">這頁只用一張照片，所以只有正面，背後是空的。真正的 3D 掃描是繞著物體或場景拍幾十到上百張照片，讓軟體從不同角度對出形狀。下面都是免費就能開始的方向，挑一個試試看。</p>
+  <div class="lgrid">
+  <div data-t="lg1"><h3>用手機掃（最快上手）</h3><ul><li><a href="https://dev.epicgames.com/documentation/realityscan-mobile" target="_blank" rel="noopener">RealityScan Mobile</a>（Epic，iOS／Android，免費）：繞著物體拍，雲端算出帶貼圖的網格，可匯出到 Blender、UE。要連網。</li><li><a href="https://nianticspatial.com/products/scaniverse" target="_blank" rel="noopener">Scaniverse</a>（iOS／Android）：Classic 模式在手機上免費算出高斯潑濺，可匯出 PLY／SPZ。新版改成點數制，免費點數有限。</li></ul></div>
+  <div data-t="lg2"><h3>點雲與網格（攝影測量，用電腦）</h3><ul><li><a href="https://www.realityscan.com/" target="_blank" rel="noopener">RealityScan 桌面版</a>（Windows）：學校與教育用途免費、功能全開；做網格和貼圖要支援的顯示卡。官網有現成的練習照片組（例如 158 張的薑餅人），沒相機也能練。</li><li><a href="https://alicevision.org/view/meshroom.html" target="_blank" rel="noopener">Meshroom</a>（開源，免費）：完整流程看得到每一步；沒有 NVIDIA 顯示卡只能做草稿網格。</li></ul></div>
+  <div data-t="lg3"><h3>高斯潑濺</h3><ul><li>手機：上面的 Scaniverse 最簡單。</li><li><a href="https://www.jawset.com/" target="_blank" rel="noopener">Postshot</a>（Windows／Mac）：用照片或影片訓練高斯潑濺。免費版可以訓練和預覽，但不能匯出 PLY、算圖有浮水印；Windows 要 NVIDIA RTX 2060 以上。</li><li><a href="https://superspl.at/editor" target="_blank" rel="noopener">SuperSplat 編輯器</a>（網頁，免費）：打開 .ply 清掉漂浮的雜點、裁切範圍、產生分享連結。這頁下載的高斯 .ply 也能丟進去。</li></ul></div>
+  <div data-t="lg4"><h3>AI 從一張圖生成 3D（連背面一起猜）</h3><ul><li><a href="https://huggingface.co/spaces/microsoft/TRELLIS.2" target="_blank" rel="noopener">TRELLIS.2</a>（Microsoft）、<a href="https://huggingface.co/spaces/tencent/Hunyuan3D-2.1" target="_blank" rel="noopener">Hunyuan3D-2.1</a>（騰訊）、<a href="https://huggingface.co/spaces/stabilityai/stable-fast-3d" target="_blank" rel="noopener">Stable Fast 3D</a>：Hugging Face 上免費試用，丟一張圖拿回帶貼圖的模型。</li><li>免費 GPU 有每日額度，人多時要排隊；背面是 AI 想像出來的，不是量出來的，拿來跟掃描結果比較很有意思。</li></ul></div>
+  <div data-t="lg5"><h3>影片與讀物</h3><ul><li><a href="https://www.youtube.com/watch?v=VkIJbpdTujE" target="_blank" rel="noopener">Computerphile：3D Gaussian Splatting</a>（英文）：教授講高斯潑濺的原理。</li><li><a href="https://www.youtube.com/watch?v=X8yRlA7jqEQ" target="_blank" rel="noopener">Corridor Crew 談高斯潑濺</a>（英文）：特效團隊看高斯潑濺能做到什麼。</li><li><a href="https://dev.epicgames.com/community/realityscan/learning" target="_blank" rel="noopener">RealityScan 官方教學庫</a>：從拍攝到匯出的教學。</li><li><a href="https://huggingface.co/blog/gaussian-splatting" target="_blank" rel="noopener">Introduction to 3D Gaussian Splatting</a>（Hugging Face，英文文章）：前半段好讀，後半段比較技術。</li></ul></div>
+  <div data-t="lg6"><h3>看看別人做的</h3><ul><li><a href="https://superspl.at/" target="_blank" rel="noopener">SuperSplat 首頁</a>：社群上傳的高斯潑濺場景，瀏覽器直接逛，從古董天文鐘到珊瑚礁都有。</li><li><a href="https://sketchfab.com/blogs/community/sketchfab-launches-public-domain-dedication-for-3d-cultural-heritage" target="_blank" rel="noopener">Sketchfab 文化資產掃描</a>：博物館用攝影測量做的網格模型，很多是公眾領域、可以下載。</li></ul></div>
+  <div data-t="lg7"><h3>放進 UE 5.4 和 Blender</h3><ul><li>網格（.glb／.fbx／.obj）：UE 直接拖進 Content Browser；Blender 用 File › Import。</li><li>高斯 → UE 5.4：<a href="https://developer.xgrids.com/#/download?page=LCC_UNREAL_SDK_UE55" target="_blank" rel="noopener">XGRIDS LCC 外掛</a> 免費版（支援 UE 5.1–5.8，讀 PLY／SPZ）。免費版沒有碰撞，要自己放一塊地板網格。</li><li>高斯 → Blender：5.3 起內建匯入和算圖（還不能匯出）；5.2 用免費的 <a href="https://www.kiriengine.app/3d-tools/3dgs-render" target="_blank" rel="noopener">KIRI 3DGS Render</a> 外掛。</li><li>進引擎前先用 SuperSplat 清雜點、裁掉不要的範圍，檔案會小很多。</li></ul></div>
+  </div>
+</section>
+
 <footer>
-  <p data-t="dates">製作日期：2026-12-12 · 最後更新：2026-12-12（v1.6）</p>
+  <p data-t="dates">製作日期：2026-12-12 · 最後更新：2026-12-16（v1.7）</p>
   <details>
     <summary data-t="changelog">更新紀錄</summary>
     <ul>
+      <li data-t="cl17">v1.7（2026-12-16）：頁面底下加上「延伸學習」：手機掃描、攝影測量、高斯潑濺、AI 生成 3D 的免費工具，影片、範例，以及放進 UE 5.4／Blender 的方法。</li>
       <li data-t="cl16">v1.6（2026-12-12）：加上中 / EN 切換；大小滑桿跟著顯示模式變；高斯潑濺改成貼著表面的扁橢圓，預覽和 .ply 一致。</li>
       <li data-t="cl15">v1.5（2026-12-12）：可切換點雲、網格、高斯潑濺三種顯示；新增網格 .glb（帶照片貼圖）和高斯潑濺 .ply 下載；深度強度 1.0 改成比較接近真實的比例。</li>
       <li data-t="cl14">v1.4（2026-12-12）：深度圖改成原圖尺寸、16 位元灰階，適合置換貼圖和後製合成。</li>
@@ -515,12 +542,23 @@ header{position:relative;padding-right:96px}
  "capPhoto": "Original photo",
  "capDepth": "Depth map (brighter is closer)",
  "i1": "<h2>What just happened</h2><p>A photo only has flat colors. The AI model here, <em>Depth Anything V2</em>, has seen a huge number of photos and learned to guess near and far from a single image. Each pixel is pushed back by its guessed distance, which turns the photo into colored points with depth.</p>",
- "i2": "<h2>Why it breaks when you turn it</h2><p>The camera only saw the front, so there is no data behind objects. At large angles you see flat “cardboard” layers. Filling in the back needs several photos or a generative 3D model, which is the next step.</p>",
+ "i2": "<h2>Why it breaks when you turn it</h2><p>The camera only saw the front, so there is no data behind objects. At large angles you see flat “cardboard” layers. Filling in the back needs several photos or a generative 3D model, which is covered in “Go further” at the bottom.</p>",
  "i3": "<h2>Into Blender</h2><p>Point cloud .ply: <em>File › Import › Stanford PLY</em>. Mesh .glb: <em>File › Import › glTF</em>, with the photo as its texture. Gaussian splats .ply: import with the <em>KIRI 3DGS Render</em> add-on, or open it in SuperSplat. All three line up in position and size, Z up.</p>",
  "i5": "<h2>About the Gaussian splats</h2><p>Each splat here is a flat ellipse laid along the surface, so ground and walls seen at an angle get stretched ellipses. Real Gaussian splats are trained from many photos taken from different angles, so their shapes and sizes vary and they can show reflections. One photo can only get this far, which makes it a good comparison for learning.</p>",
  "i4": "<h2>About this page</h2><p>Everything runs in your browser and your photo is never uploaded. The first visit downloads a model of about 27 MB; after that it is much faster.</p>",
- "dates": "Made: 2026-12-12 · Last updated: 2026-12-12 (v1.6)",
+ "learnH": "Go further: from one photo to real 3D",
+ "learnIntro": "This page uses a single photo, so it only has the front and nothing behind. Real 3D scanning takes dozens or hundreds of photos around an object or scene and lets software work out the shape from many angles. Everything below is free to start with. Pick one and try it.",
+ "lg1": "<h3>Scan with your phone (quickest start)</h3><ul><li><a href=\"https://dev.epicgames.com/documentation/realityscan-mobile\" target=\"_blank\" rel=\"noopener\">RealityScan Mobile</a> (Epic, iOS / Android, free): walk around an object and the cloud builds a textured mesh you can export to Blender or UE. Needs internet.</li><li><a href=\"https://nianticspatial.com/products/scaniverse\" target=\"_blank\" rel=\"noopener\">Scaniverse</a> (iOS / Android): Classic mode makes Gaussian splats on the phone for free and exports PLY / SPZ. The new version uses credits, with a limited free allowance.</li></ul>",
+ "lg2": "<h3>Point clouds and meshes (photogrammetry, on a computer)</h3><ul><li><a href=\"https://www.realityscan.com/\" target=\"_blank\" rel=\"noopener\">RealityScan desktop</a> (Windows): free with all features for schools and education; meshing and texturing need a supported graphics card. The site offers ready-made practice photo sets (e.g. a 158-photo gingerbread man), so you can practise without a camera.</li><li><a href=\"https://alicevision.org/view/meshroom.html\" target=\"_blank\" rel=\"noopener\">Meshroom</a> (open source, free): you can see every step of the pipeline; without an NVIDIA card only draft meshing works.</li></ul>",
+ "lg3": "<h3>Gaussian splats</h3><ul><li>On a phone: Scaniverse above is the easiest.</li><li><a href=\"https://www.jawset.com/\" target=\"_blank\" rel=\"noopener\">Postshot</a> (Windows / Mac): trains splats from photos or video. The free plan can train and preview, but can’t export PLY and renders carry a watermark; Windows needs an NVIDIA RTX 2060 or better.</li><li><a href=\"https://superspl.at/editor\" target=\"_blank\" rel=\"noopener\">SuperSplat editor</a> (web, free): open a .ply, remove floating specks, crop, and get a share link. The splat .ply from this page works too.</li></ul>",
+ "lg4": "<h3>AI image-to-3D (it guesses the back too)</h3><ul><li><a href=\"https://huggingface.co/spaces/microsoft/TRELLIS.2\" target=\"_blank\" rel=\"noopener\">TRELLIS.2</a> (Microsoft), <a href=\"https://huggingface.co/spaces/tencent/Hunyuan3D-2.1\" target=\"_blank\" rel=\"noopener\">Hunyuan3D-2.1</a> (Tencent), <a href=\"https://huggingface.co/spaces/stabilityai/stable-fast-3d\" target=\"_blank\" rel=\"noopener\">Stable Fast 3D</a>: free to try on Hugging Face. Drop in one image, get a textured model back.</li><li>The free GPU has a daily quota and may queue at busy times. The back is imagined by the AI, not measured, which makes a fun comparison with a real scan.</li></ul>",
+ "lg5": "<h3>Videos and reading</h3><ul><li><a href=\"https://www.youtube.com/watch?v=VkIJbpdTujE\" target=\"_blank\" rel=\"noopener\">Computerphile: 3D Gaussian Splatting</a>: a professor explains how splatting works.</li><li><a href=\"https://www.youtube.com/watch?v=X8yRlA7jqEQ\" target=\"_blank\" rel=\"noopener\">Corridor Crew on Gaussian splats</a>: a VFX team looks at what splats can do.</li><li><a href=\"https://dev.epicgames.com/community/realityscan/learning\" target=\"_blank\" rel=\"noopener\">RealityScan learning library</a>: official tutorials from capture to export.</li><li><a href=\"https://huggingface.co/blog/gaussian-splatting\" target=\"_blank\" rel=\"noopener\">Introduction to 3D Gaussian Splatting</a> (Hugging Face article): the first half is easy, the second half gets technical.</li></ul>",
+ "lg6": "<h3>See what others made</h3><ul><li><a href=\"https://superspl.at/\" target=\"_blank\" rel=\"noopener\">SuperSplat home</a>: community splat scenes you can browse in the browser, from an old astronomical clock to a coral reef.</li><li><a href=\"https://sketchfab.com/blogs/community/sketchfab-launches-public-domain-dedication-for-3d-cultural-heritage\" target=\"_blank\" rel=\"noopener\">Sketchfab cultural heritage scans</a>: museum objects made with photogrammetry, many public domain and downloadable.</li></ul>",
+ "lg7": "<h3>Into UE 5.4 and Blender</h3><ul><li>Meshes (.glb / .fbx / .obj): drag into the UE Content Browser; in Blender use File › Import.</li><li>Splats → UE 5.4: the free tier of the <a href=\"https://developer.xgrids.com/#/download?page=LCC_UNREAL_SDK_UE55\" target=\"_blank\" rel=\"noopener\">XGRIDS LCC plugin</a> (UE 5.1–5.8, reads PLY / SPZ). The free tier has no collision, so add a floor mesh yourself.</li><li>Splats → Blender: 5.3 and later import and render them natively (no export yet); for 5.2 use the free <a href=\"https://www.kiriengine.app/3d-tools/3dgs-render\" target=\"_blank\" rel=\"noopener\">KIRI 3DGS Render</a> add-on.</li><li>Clean specks and crop in SuperSplat before importing; files get much smaller.</li></ul>",
+ "toLearn": "Want real 3D? See “Go further” below ↓",
+ "dates": "Made: 2026-12-12 · Last updated: 2026-12-16 (v1.7)",
  "changelog": "Changelog",
+ "cl17": "v1.7 (2026-12-16): new “Go further” section at the bottom: free tools for phone scanning, photogrammetry, Gaussian splats and AI image-to-3D, plus videos, examples and how to bring results into UE 5.4 / Blender.",
  "cl16": "v1.6 (2026-12-12): Chinese / English switch; the size slider follows the view; Gaussian splats now lie along the surface as flat ellipses, in the preview and the .ply.",
  "cl15": "v1.5 (2026-12-12): switch between points, mesh and Gaussian splats; new mesh .glb (with photo texture) and Gaussian splat .ply downloads; depth strength 1.0 now has a more realistic scale.",
  "cl14": "v1.4 (2026-12-12): depth map now at the photo’s own size, 16-bit grayscale, for displacement and compositing.",

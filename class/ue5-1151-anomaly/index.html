@@ -765,7 +765,8 @@ async function loadRemote(){
     if (!res.pairs.length) throw new Error('empty');
     for (const p of res.pairs){
       const dir = p.A._path.split('/').slice(0, -1).join('/');
-      p.notes = tree.filter(x => /\.txt$/i.test(x.path) && (x.path.split('/').slice(0, -1).join('/') === dir || x.path.toUpperCase().includes(p.key.toUpperCase()))).map(x => RES + enc(x.path));
+      const main = tree.find(x => x.path === (dir ? dir + '/' : '') + 'notes.txt');
+      p.notes = (main ? [main] : tree.filter(x => /\.txt$/i.test(x.path) && x.path.split('/').slice(0, -1).join('/') === dir)).map(x => RES + enc(x.path));
     }
     pairs = res.pairs;
     $('pairSel').innerHTML = pairs.map((p, i) => '<option value="' + i + '">' + esc(p.key + (names[p.key] ? '　' + names[p.key] : '')) + '</option>').join('');

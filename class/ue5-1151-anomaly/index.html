@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>八號出口 異變解答版</title>
-<meta name="description" content="把正常版和異常版兩支影片拖進來，同步播放並用左右並排、拖曳分割、差異模式或閃爍切換找出兩支影片不一樣的地方。適合課堂投影，一起找出八號出口類型走廊遊戲裡藏的異變。整個作業資料夾拖進來會依學號自動配對，也能顯示附帶的答案說明。深色大畫面，影片只在瀏覽器裡播放，不會上傳。">
+<meta name="description" content="選一位同學，同步比對正常版和異常版影片，找出藏起來的異變。">
 <style>
 :root{color-scheme:dark;--bg:#0d1014;--panel:#171c22;--line:#2a323c;--ink:#e9eef3;--dim:#93a1b0;--a:#3fb6ff;--b:#ff9f2e;--hot:#ff3b3b;--ok:#4cd07d}
 *{box-sizing:border-box;min-width:0}
@@ -38,6 +38,9 @@ canvas#view{display:block;touch-action:none}
 body.loaded #drop{display:none}
 #overDrop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(13,16,20,.8);font-size:22px;border:3px dashed var(--a)}
 #overDrop.show{display:flex}
+#flag{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:min(720px,92%);background:rgba(60,34,8,.95);border:1px solid var(--b);border-radius:10px;padding:8px 14px;display:none;text-align:center;font-size:14px}
+#flag.show{display:block}
+#flag.info{background:rgba(23,28,34,.92);border-color:var(--line);color:var(--dim)}
 #msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(23,28,34,.95);border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:none;max-width:90%;text-align:center}
 #msg.show{display:block}
 #msg.warn{border-color:var(--hot)}
@@ -107,6 +110,7 @@ main:fullscreen{background:#000}
   </div>
   <div id="overDrop">放開以載入影片</div>
   <div id="msg"></div>
+  <div id="flag" role="status"></div>
   <div id="tag"></div>
   <div id="note"><h3 id="noteTitle">學生說明</h3><div id="noteText"></div></div>
   <div id="help">
@@ -176,8 +180,8 @@ main:fullscreen{background:#000}
   </div>
 </footer>
 
-<video id="vA" class="vsrc" crossorigin="anonymous" muted playsinline preload="auto" aria-hidden="true"></video>
-<video id="vB" class="vsrc" crossorigin="anonymous" muted playsinline preload="auto" aria-hidden="true"></video>
+<video id="vA" class="vsrc" muted playsinline preload="auto" aria-hidden="true"></video>
+<video id="vB" class="vsrc" muted playsinline preload="auto" aria-hidden="true"></video>
 
 <script>
 /*CORE-START*/
@@ -360,17 +364,45 @@ async function showNote(on){
   if (!on){ $('note').classList.remove('show'); return; }
   const key = p ? p.key : '';
   const list = key ? notesFor(key) : [];
-  $('noteTitle').textContent = (key ? key + (names[key] ? ' ' + names[key] : '') + ' ' : '') + '寫的異變說明';
-  $('noteText').textContent = list.length ? list.join('\n\n') : '這位同學沒有附說明。';
+  $('noteTitle').textContent = (key ? key + ' ' : '') + (p && p.byViewer ? '看影片比對到的差異' : '寫的異變說明');
+  $('noteText').textContent = list.length ? list.join('\n\n') : (p && p.byViewer) || '這位同學沒有附說明。';
   $('note').classList.add('show');
 }
 $('noteBtn').onclick = () => showNote();
+function setFlag(p){
+  const f = $('flag');
+  f.textContent = p.flag || p.info || '';
+  f.className = p.flag ? 'show' : p.info ? 'show info' : '';
+}
+// 影片和這一頁放在一起：整支讀進來再播，差異模式才能讀取像素
+let loadNo = 0;
+async function getClip(ref){
+  const r = await fetch(ref.path);
+  if (!r.ok) throw new Error(r.status);
+  return new File([await r.blob()], ref.name, {type:'video/mp4'});
+}
+async function loadOwn(p){
+  const no = ++loadNo;
+  pause();
+  say('讀取 ' + p.key + ' 的影片中…', false, 0);
+  try {
+    const [a, b] = await Promise.all([getClip(p.A), getClip(p.B)]);
+    if (no !== loadNo) return;
+    setVideo('A', a); setVideo('B', b); updOffset();
+    say(p.key + ' 已載入', false, 1500);
+  } catch(e){
+    if (no === loadNo) say('讀不到 ' + p.key + ' 的影片（' + e.message + '），請重新整理再試', true, 0);
+  }
+}
 function loadPair(i){
   if (i < 0 || i >= pairs.length) return;
   S.pairIdx = i; $('pairSel').value = String(i);
   showNote(false);
-  setVideo('A', pairs[i].A); setVideo('B', pairs[i].B);
-  S.offsetFrames = 0; updOffset();
+  const p = pairs[i];
+  setFlag(p);
+  if (p.A.path){ loadOwn(p); }
+  else { setVideo('A', p.A); setVideo('B', p.B); }
+  S.offsetFrames = p.off || 0; updOffset();
 }
 async function takeFiles(list){
   const docs = [...list].filter(f => /\.(json|txt|md|csv)$/i.test(f.name) && f.size < 2e6);
@@ -745,41 +777,30 @@ setMode(S.mode);
 try { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); } catch(e){ start({}); }
 updOffset(); updTime(); draw();
 
-const REPO = 'anikicustom/ue5-1151-anomaly';
-const RES = 'https://huggingface.co/datasets/' + REPO + '/resolve/main/';
-async function loadRemote(){
+async function loadClass(){
   try {
-    const r = await fetch('https://huggingface.co/api/datasets/' + REPO + '/tree/main?recursive=true&expand=false');
+    const r = await fetch('students.json');
     if (!r.ok) throw new Error(r.status);
-    const tree = (await r.json()).filter(x => x.type === 'file');
-    const enc = p => p.split('/').map(encodeURIComponent).join('/');
-    const vids = tree.filter(x => /\.(mp4|webm|mov|m4v)$/i.test(x.path)).map(x => ({name: x.path.split('/').pop(), _path: x.path, url: RES + enc(x.path)}));
-    const nameFile = tree.find(x => /(^|\/)names\.csv$/i.test(x.path));
-    if (nameFile){
-      try {
-        const t = await (await fetch(RES + enc(nameFile.path))).text();
-        for (const line of t.replace(/^\uFEFF/, '').split(/\r?\n/)){ const [id, nm] = line.split(/[,\t]/).map(x => (x || '').trim()); if (id && nm) names[id.toUpperCase()] = nm; }
-      } catch(e){}
-    }
-    const res = Core.pairFiles(vids);
-    if (!res.pairs.length) throw new Error('empty');
-    for (const p of res.pairs){
-      const dir = p.A._path.split('/').slice(0, -1).join('/');
-      const main = tree.find(x => x.path === (dir ? dir + '/' : '') + 'notes.txt');
-      p.notes = (main ? [main] : tree.filter(x => /\.txt$/i.test(x.path) && x.path.split('/').slice(0, -1).join('/') === dir)).map(x => RES + enc(x.path));
-    }
-    pairs = res.pairs;
-    $('pairSel').innerHTML = pairs.map((p, i) => '<option value="' + i + '">' + esc(p.key + (names[p.key] ? '　' + names[p.key] : '')) + '</option>').join('');
+    const list = await r.json();
+    pairs = list.filter(s => !s.missing).map(s => ({
+      key: s.id, off: s.off || 0, flag: s.flag || '', info: s.info || '', byViewer: s.seen ? s.seen + '\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）' : '',
+      A: {name: s.id + '_normal.mp4', path: 'videos/' + s.id + '_normal.mp4'},
+      B: {name: s.id + '_danger.mp4', path: 'videos/' + s.id + '_danger.mp4'}
+    }));
+    for (const s of list) if (s.answer) remoteNotes[s.id] = [s.answer];
+    let k = 0;
+    $('pairSel').innerHTML = list.map(s => s.missing
+      ? '<option disabled>' + esc(s.id) + '（待補影片）</option>'
+      : '<option value="' + (k++) + '">' + esc(s.id + (s.flag ? '（待確認）' : '')) + '</option>').join('');
     $('pairs').classList.add('show');
     document.body.classList.add('loaded');
     loadPair(0);
-    say('共 ' + pairs.length + ' 位同學的作品。用上方選單或 PageUp／PageDown 切換', false, 6000);
   } catch(e){
     $('loadTitle').textContent = '讀不到全班作品';
-    say('讀不到全班作品：資料集可能還沒公開，或網路有問題（' + e.message + '）', true, 0);
+    say('讀不到全班作品（' + e.message + '），請重新整理再試', true, 0);
   }
 }
-loadRemote();
+loadClass();
 }
 </script>
 </body>

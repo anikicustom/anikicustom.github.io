@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>異變走廊</title>
+<meta name="claude:search" content="異變走廊遊戲，類似八號出口的找異變遊戲，收錄 37 條學生做的走廊。挑戰篇有暖身、八號出口、無盡三種模式，解答篇可以對照每位同學的正常版和異變版。近黑底色配黃色標示牌，影片放到最大。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f10;--panel:#1c1f22;--line:#3a3f44;--ink:#ecebe6;--dim:#b4b4ad;--sign:#f5c400;--ok:#2fbf71;--ng:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:clamp(16px,.83vw,32px)/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:8px;background:var(--panel);min-height:44px;padding:8px 16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+button:disabled{opacity:.35;cursor:default}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+
+#app{flex:1;position:relative;overflow:hidden;background:#000}
+.scr{position:absolute;inset:0;overflow:auto}
+
+/* 開始 */
+#start{display:grid;grid-template:auto minmax(0,1fr)/1fr 1fr}
+#start h1{grid-column:1/-1;background:var(--sign);color:#111;font-weight:900;font-size:clamp(28px,4vw,48px);line-height:1.1;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#full{background:#111;color:#fff;font-size:clamp(16px,.83vw,32px);font-weight:700;flex:none}
+.door{position:relative;overflow:hidden;border-radius:0;padding:0;text-align:left;background:#000;min-height:220px}
+.door video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.door video.up{opacity:1}
+.door::before{content:"";position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.62);transition:opacity .35s}
+.door.on::before{opacity:0}
+.door>i{position:absolute;z-index:1;display:none}
+.door.on>i{display:block}
+#shade{inset:0;background:rgba(0,0,0,.6)}
+#line{background:#fff}
+.door>span{z-index:2;position:absolute;left:0;right:0;bottom:0;padding:64px 24px 22px;background:linear-gradient(transparent,rgba(0,0,0,.9) 45%)}
+.door strong{display:block;font-size:clamp(30px,4.4vw,60px);font-weight:900;line-height:1.1}
+.door em{font-style:normal;font-size:1.06em}
+.door+.door{border-left:4px solid var(--sign)}
+.door.on strong{color:var(--sign)}
+
+/* 選模式 */
+#modes{background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) max(330px,30vw);grid-template-rows:auto minmax(0,1fr) auto;gap:16px 24px;padding:20px 24px;overflow:hidden}
+#top{grid-area:1/1}
+.head{display:flex;align-items:center;gap:16px}
+.head h2{font-size:clamp(26px,3vw,96px);font-weight:900;line-height:1.1}
+#rules{font-size:clamp(17px,1.15vw,40px);max-width:44em;margin-top:.7em}
+#side{grid-area:2/1;position:relative;overflow:hidden;background:#000;border-radius:8px}
+#side video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+#side video.up{opacity:1}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+#modes .acts{grid-area:3/1}
+.go{background:var(--sign);color:#111;font-weight:900;font-size:clamp(20px,1.4vw,46px);min-height:60px;padding:.5em 1.7em}
+#cards{grid-area:1/2/4/3;display:grid;grid-auto-rows:minmax(0,1fr);gap:14px}
+.card{position:relative;border:3px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;padding:12px 18px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;container-type:size}
+.card b{font-size:min(46cqh,23cqw);font-weight:900;line-height:1.1;white-space:nowrap}
+.card>span{align-self:flex-end;display:flex;align-items:baseline;gap:.3em;font-size:max(20px,min(13cqh,7cqw));color:var(--ink);white-space:nowrap}
+.card>span strong{font-size:2.1em;font-weight:900;line-height:1.1;color:var(--sign);font-variant-numeric:tabular-nums}
+.card>input{position:absolute;opacity:0;inset:0;margin:0;pointer-events:none}
+.card:has(>input:focus-visible){outline:3px solid #fff;outline-offset:2px}
+.card.on{border-color:var(--sign);background:#2a2610}
+.card.on b{color:var(--sign)}
+
+/* 遊戲：影片在中間佔滿高度，按鈕在兩側，不蓋到畫面 */
+#game{display:grid;grid-template-columns:clamp(84px,8vw,300px) minmax(0,1fr) clamp(84px,8vw,300px);background:#000;overflow:hidden}
+.side{display:flex;flex-direction:column;gap:10px;padding:10px 8px}
+.num{background:var(--sign);color:#111;border-radius:6px;text-align:center;font-weight:900;padding:6px 2px 8px;line-height:1.1;font-size:clamp(15px,1vw,34px)}
+.num b{display:block;font-size:clamp(40px,4vw,150px);line-height:1}
+.cnt{background:var(--panel);border-radius:6px;text-align:center;padding:8px 2px;font-size:clamp(14px,.9vw,32px);line-height:1.3}
+.cnt b{display:block;font-size:1.7em}
+.side .act{flex:1;font-weight:900;font-size:clamp(19px,1.7vw,60px);color:#111;padding:8px 4px;line-height:1.3}
+.side .act small{display:block;font-size:max(14px,.55em);font-weight:700}
+#back{background:var(--sign)}#fwd{background:#e9e8e2}
+#film{position:relative;overflow:hidden;display:grid;place-items:center}
+#film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#flash{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:900;font-size:clamp(30px,5vw,64px);line-height:1.2;padding:16px}
+#flash.good{background:rgba(20,110,62,.82)}#flash.bad{background:rgba(150,30,36,.85)}
+#load{position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:#000;font-size:1.3em;font-weight:700}
+#flash small{display:block;font-size:.45em;font-weight:700;margin-top:.5em}
+#hint{flex:none;font-size:max(14px,.88em);line-height:1.35;text-align:center;color:var(--dim);min-height:3.9em}
+
+/* 玩完 */
+#end{background:var(--bg);display:flex;flex-direction:column;gap:18px;padding:22px max(4vw,16px)}
+#end h2{color:var(--sign);font-size:clamp(28px,4vw,48px);font-weight:900;line-height:1.1}
+#sum{font-size:clamp(18px,1.3vw,40px)}
+#score{display:flex;align-items:baseline;gap:.25em;font-weight:900;font-size:clamp(22px,2vw,60px)}
+#score b{font-size:clamp(90px,14vw,460px);line-height:.95;color:var(--sign);font-variant-numeric:tabular-nums}
+#works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.work{padding:0;overflow:hidden;text-align:left;border:3px solid var(--line)}
+.work.miss{border-color:var(--ng)}
+.work img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.work span{display:block;padding:10px 14px 0}
+#csvMsg{color:var(--dim)}
+.work b{font-size:1.12em}
+.work u{display:block;padding:2px 14px 12px;color:var(--sign);font-weight:700;text-underline-offset:4px}
+
+/* 解答篇 */
+#ans{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#000;overflow:hidden}
+.tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg);padding:8px 12px}
+.tool button[data-v].on{background:var(--ink);color:#111}
+#duo{position:relative;overflow:hidden}
+#duo video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#duo i{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;pointer-events:none}
+#duo.h i{top:auto;bottom:auto;left:0;right:0;width:auto;height:4px;margin:-2px 0 0}
+#duo.h #lB{top:auto;bottom:10px}
+#duo.two video{width:50%}#duo.two #vB{left:50%;right:auto}
+#duo.two i,#duo.red i,#duo.red #lB{display:none}
+#red{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#star{display:flex;align-items:center;gap:.4em}
+#star svg{width:1.5em;height:1.5em;fill:currentColor;stroke:currentColor;stroke-width:5;stroke-linejoin:round}
+#star .in{fill:var(--panel);stroke:var(--panel);stroke-width:1.4}
+#star.on{background:#4a3c00;color:#ffd83d;font-weight:700}#star.on .in{display:none}
+.lab{position:absolute;top:10px;background:rgba(0,0,0,.75);border-radius:6px;padding:3px 10px;font-weight:700}
+#seek,#cut{flex:3;min-width:160px;min-height:44px;accent-color:var(--sign)}#cut{flex:1}
+#text{position:absolute;left:12px;bottom:12px;max-width:min(39em,calc(100% - 24px));max-height:60%;overflow:auto;white-space:pre-wrap;background:rgba(20,22,24,.95);border:2px solid var(--sign);border-radius:8px;padding:12px 16px}
+#text p{color:var(--dim);margin-top:.8em}
+
+/* 直式：手機、窄視窗 */
+@media (max-aspect-ratio:11/10){
+  #start{grid-template:auto minmax(0,1fr) minmax(0,1fr)/1fr}
+  .door+.door{border-left:0;border-top:4px solid var(--sign)}
+  #modes{display:flex;flex-direction:column;padding:16px;overflow:auto}
+  #side{display:none}
+  #cards{grid-auto-rows:1fr}
+  #cards{flex:none}
+  .card{height:max(136px,17vh)}
+  #works{grid-template-columns:1fr}
+  #works{max-width:560px}
+  #game{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto}
+  #film{grid-column:1/-1;grid-row:1}
+  .side{grid-row:2}
+  .side .act{min-height:84px}
+  #duo.two video{width:100%;height:50%}#duo.two #vB{left:0;top:50%}
+  #duo.two #lB{top:calc(50% + 10px);right:auto;left:10px}
+}
+@media (max-height:520px){.num b{font-size:34px}.side{gap:6px;padding:6px}#hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section class="scr" id="start">
+    <h1>異變走廊<button id="full" hidden>全螢幕</button></h1>
+    <button class="door" id="dC" data-go="modes"><video muted playsinline loop preload="none" aria-hidden="true"></video><video muted playsinline loop preload="none" aria-hidden="true"></video><span><strong>挑戰篇</strong><em>走進同學做的走廊，判斷有沒有異變</em></span></button>
+    <button class="door" id="dA" data-go="ans"><video muted playsinline loop preload="none" aria-hidden="true"></video><video muted playsinline loop preload="none" aria-hidden="true"></video><i id="shade"></i><i id="line"></i><span><strong>解答篇</strong><em>選一位同學，對照正常版和異變版</em></span></button>
+  </section>
+
+  <section class="scr" id="modes" hidden>
+    <div id="top"><div class="head"><button data-go="start">← 返回</button><h2>挑戰篇</h2></div>
+    <p id="rules">每條走廊先看一次正常的樣子，再走一次。沒有異變就前進，發現異變就回頭。解答等玩完再看。</p></div>
+    <div id="side"><video muted playsinline loop preload="none" aria-hidden="true"></video><video muted playsinline loop preload="none" aria-hidden="true"></video></div>
+    <div id="cards" role="radiogroup" aria-label="選擇模式"></div>
+    <div class="acts"><button class="go" id="run">開始挑戰</button><button id="prac" style="min-height:60px">先練習 3 條</button></div>
+  </section>
+
+  <section class="scr" id="game" hidden>
+    <div class="side"><div class="num"><b id="n">0</b><span id="nL">號出口</span></div><button class="act" id="back">←<br>回頭<small>有異變</small></button><button id="again" disabled>再走一次</button></div>
+    <div id="film"><video id="v" muted playsinline preload="auto"></video><div id="flash" role="status" hidden></div><div id="load" role="status" hidden><span id="loadT"></span><button class="go" id="redo" hidden>再試一次</button></div></div>
+    <div class="side"><div class="cnt"><span id="cL">第</span><b id="c">1</b><span id="cR">條走廊</span></div><button class="act" id="fwd">→<br>前進<small>沒有異變</small></button><button id="quit">放棄</button><div id="hint"></div></div>
+  </section>
+
+  <section class="scr" id="end" hidden>
+    <h2 id="endT">走完了</h2><div id="score" hidden><b id="pts">0</b>分</div><p id="sum"></p>
+    <div id="works"></div>
+    <div class="acts"><button class="go" id="retry">重新挑戰</button><button data-go="modes" style="min-height:60px">換模式</button><button data-go="ans" style="min-height:60px">看全部解答</button><button id="csv" style="min-height:60px">複製作答紀錄（CSV）</button></div><div id="csvMsg" role="status"></div>
+  </section>
+
+  <section class="scr" id="ans" hidden>
+    <div class="tool"><button id="ansBack">← 返回</button><button id="prev" aria-label="上一位">‹</button><select id="who" aria-label="選擇同學"></select><button id="nxt" aria-label="下一位">›</button><button data-v="v">左右分割</button><button data-v="h">上下分割</button><button data-v="two">左右並排</button><button data-v="red">紅色差異</button><button id="show" aria-expanded="false">看答案</button><button id="star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12.0,4.2 14.9,8.6 20.0,10.0 16.7,14.1 16.9,19.4 12.0,17.5 7.1,19.4 7.3,14.1 4.0,10.0 9.1,8.6"/><polygon class="in" points="12.0,4.2 14.9,8.6 20.0,10.0 16.7,14.1 16.9,19.4 12.0,17.5 7.1,19.4 7.3,14.1 4.0,10.0 9.1,8.6"/></svg>喜歡</button></div>
+    <div id="duo"><video id="vA" muted playsinline preload="auto"></video><video id="vB" muted playsinline preload="auto"></video><canvas id="red" width="480" height="270" hidden></canvas><i id="ln"></i><span class="lab" id="lA" style="left:10px">正常版</span><span class="lab" id="lB" style="right:10px">異變版</span><div id="text" hidden></div></div>
+    <div class="tool"><button id="pp">暫停</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="播放位置"><label for="cut" id="cutL">分割線</label><input type="range" id="cut" min="0" max="100" value="50"></div>
+  </section>
+</div>
+
+<script src="posters.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), all = s => [...document.querySelectorAll(s)];
+const W = [
+  {"id": "41372056H", "a": "中段兩側的斜窗原本是暗的，異常版整排透出亮光（約 2–13 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "41472008H", "a": "左側牆邊的地板上多了一灘血跡（約 6–9 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）", "off": -8},
+  {"id": "B11215037", "a": "【解答卡】\n改了什麼：走廊後段地板上有一塊翹起來的金屬板，完整版是往左斜的，異常版改成往右斜，其他場景全部都一樣。\n位置：後段地板，快到出口門之前\n出現時間：影片快結束前，鏡頭走到後段的時候，這塊板會出現在畫面中下方，從左斜變成右斜。\n設計理由：整條走廊的東西都照規律放，只有這塊翹起的板子不對勁。異常版沒有加東西也沒有拿掉東西，只是把它斜的方向反過來，一眼看不出來，但走過去時如果盯著地板看，就會覺得怪怪的，說不上來哪裡不對。"},
+  {"id": "B11307036", "a": "【解答卡】\n改了什麼：時鐘從順時針變成逆時針旋轉\n位置：B 右邊的牆上\n出現時間：第 7 秒到第 12 秒之間\n設計理由：時鐘逆時針旋轉，時間開始倒流，增添看似寧靜卻詭異的壓迫感"},
+  {"id": "B11310005", "a": "收銀櫃台上堆滿了零食包（約 6–11 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "B11310049", "a": "盡頭右牆長頸鹿後方的圖案：太陽被吃掉，櫃子格子裡出現雲朵的臉"},
+  {"id": "B11310106", "a": "燈全暗後，右牆的箭頭指示燈方向變成相反（11 秒後）"},
+  {"id": "B11405106", "a": "盡頭右側拿盤子的雕像轉了方向（約 16–18 秒最明顯）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "B11407020", "a": "左側第一個黃色箱子的邊角多了一團白色的東西（約 7–9 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "B11407114", "a": "【解答卡】\n改了什麼：第二節車廂天花板第五盞日光燈變成偏紅色。\n位置代號：C 天花板\n出現時間：12 秒–16 秒\n設計理由：整排對稱的白色日光燈中只有單獨一盞呈現異常的紅色，利用「光」與「重複中的例外」破壞車廂的規律感，讓人感到不對勁。"},
+  {"id": "B11407116", "a": "【異常構想】（交作業前寫的構想，不一定是最後版本）\n吧台的第四盞吊燈會閃爍後熄滅再亮起。"},
+  {"id": "B11409032", "a": "【解答卡】\n改了什麼：兩側最外圍與最後一台機械臂在鏡頭經過時停止焊接、轉頭盯著鏡頭，而輸送帶上的引擎、馬達、貨箱在火花閃過後全部變成人頭，最後收集桶裡也都是人頭。\n位置代號：E 正前方／盡頭\n出現時間：2 秒–20 秒（機械臂約 2 秒–18 秒陸續轉向；貨物約 11 秒變成人頭，一直到結尾）\n設計理由：我認為傳送帶原本是好端端的製造引擎，突然變成人頭會很有意思；再加上機械臂像有意識般盯著觀眾，讓看似正常運作的工廠多了「被注視」的不安感。（但我自己認為是蠻好發現的，猜中率大概100%吧XD）"},
+  {"id": "B11413023", "a": "15 秒門打開後，可以看到兇手站在門後"},
+  {"id": "B11415007", "a": "【解答卡】\n改了什麼：走過觀眾身邊的路人，在觀眾背後停下來舉起手槍。兩支影片都是同一條石磚走廊，觀眾身後的門外有火光，盡頭的牆上一路都看得到淡淡的、半透明的影子。走到一半時，一個戴寬邊帽的女孩從盡頭朝觀眾走來，從右邊擦身而過，走到觀眾背後。完整版她一直往後走掉，牆上她的影子越來越低，最後縮到牆腳；異常版她在觀眾右後方慢慢停下、轉身，慢慢舉起一把左輪手槍，對準觀眾。畫面裡看不到她本人，只有盡頭門右邊的牆上，她戴帽子的淡淡影子伸出手臂，槍口朝著門上觀眾自己同樣淡淡的影子。\n位置：E（走廊盡頭的門），門右邊的牆上，靠近地面\n出現時間：約第 15.2 秒她擦身而過，第 15.7 秒在觀眾背後慢慢停下並轉身（轉到第 17 秒），第 16.4 秒到第 18.4 秒慢慢舉槍，第 19 秒到第 20 秒最清楚\n設計理由：迎面走來一個路人是很平常的事，大部分觀眾看她擦身而過之後就不會再注意她，視線會回到前方的門上。異常版的變化全都發生在觀眾背後，畫面裡只看得到牆上一個小小的、半透明的影子：影子在門旁邊的角落，顏色很淡，手臂是慢慢舉起來的，沒有聲音也沒有閃光，不仔細看會以為只是路人的影子還沒走遠；仔細看才會發現那個影子沒有離開，而且手上拿著一把槍，正對著自己的影子。", "n": "異變只在最後幾秒，要看盡頭牆上路人的影子"},
+  {"id": "B11415043", "a": "【異常構想】（交作業前寫的構想，不一定是最後版本）\n1. 幾個投射燈光持續閃爍\n2. 某個畫像在鏡頭靠近時傾斜滑落\n3. 地上的腳印出現變化"},
+  {"id": "B11415053", "a": "【解答卡】\n改了什麼：天花板第4盞吊燈熄滅，不再發光。\n位置代號：C 天花板\n出現時間：約8秒\n設計理由：走廊的吊燈等距排列、亮度一致，形成規律，其中一盞突然熄滅，讓人覺得有人動過或出了狀況，打破重複的節奏。"},
+  {"id": "B11427005", "a": "左側最靠近鏡頭那根柱子的燈板變暗閃動（約 7–15 秒，不明顯）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）", "off": 101, "n": "正常版少了開頭約 3.4 秒，已經先對齊"},
+  {"id": "B11431044", "a": "走廊盡頭的日光燈在閃爍（約 4–17 秒）"},
+  {"id": "B11432006", "a": "盡頭右邊立著的提燈倒在地上（約 20 秒後）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "B11502226", "a": "【解答卡】\n改了什麼：出口左邊的門多了一具怪物屍體。\n位置代號：A\n出現時間：6~15秒\n設計理由：多了一具屍體，加上後室風格，肯定會感到不安吧。"},
+  {"id": "B11503109", "a": "【解答卡】\n改了什麼：左邊第二張桌子的麵包改成骷髏頭，而且會轉向鏡頭\n位置代號：A 左牆\n出現時間：0 秒–9 秒\n設計理由：骷髏頭本來就是恐怖要素，而且會轉向鏡頭", "n": "兩支影片的鏡頭不完全一樣。", "side": 1},
+  {"id": "B11503112", "a": "盡頭那幅畫裡的人臉變成骷髏，前段地上也多了一堆白紙（約 7 秒和 13 秒後）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）", "n": "兩支影片的鏡頭不完全一樣。", "side": 1},
+  {"id": "B11503123", "a": "約 15 秒，左牆那片破木板的碎片排列不同（非常細微）"},
+  {"id": "B11503124", "a": "【解答卡】\n改了什麼：下水道盡頭的紅燈警示位置改變\n位置代號：E 正前方或盡頭\n出現時間：16 秒–19 秒\n設計理由：紅色代表危險、代表警告，一下是左邊，一下是右邊，會害人不知道到底走哪邊才是安全的。", "n": "兩支影片的柱子位置也不一樣。", "side": 1},
+  {"id": "B11504004", "a": "【修改內容】\n最後一個桌子少了一個檯燈，第一個桌子少很多酒瓶", "n": "兩支影片不是同一個版本，說明寫的改變看不太出來；異常版放慢成 20 秒對照", "side": 1},
+  {"id": "B11504021", "a": "紅色燈光的範圍變窄，長椅的位置也不一樣（約 8–13 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "B11507053", "a": "右牆那盞燈的左下方多了一副很暗的骨頭（約 8–10 秒，非常不明顯）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "B11507157", "a": "【異常構想】（交作業前寫的構想，不一定是最後版本）\n左側有一扇門，在異常版讓它慢慢打開"},
+  {"id": "B11510108", "a": "【解答卡】\n改了什麼：下方淹水的水高顯著上升\n位置代號：D 地板（水位上升）\n出現時間：1~20秒（一直都可以看到）\n設計理由：從原本的積水轉變為真正的淹水，在上下封閉的淹水道路更有壓迫感"},
+  {"id": "B11515001", "a": "【異常說明】\n更改亮起的火把以及牢籠的數量", "n": "兩支影片的鏡頭不完全一樣。", "side": 1},
+  {"id": "B11515035", "a": "【異常說明】\n燈不一樣：約 10 秒時更多燈故障，會覺得有問題"},
+  {"id": "B11515047", "a": "【解答】\n危險版的「小心地滑」變成「小心$#@i」（扭曲的文字），然後施工封鎖線變成斷掉的（暗示可能有甚麼東西跑出來了）", "n": "正常版和異變版不是同一個版本，地板、光線和鏡頭都不同。", "side": 1},
+  {"id": "B11527002", "a": "左側水泥牆上多了一道血跡（約 10–15 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）", "n": "兩支影片的鏡頭不完全一樣。", "side": 1},
+  {"id": "B11527021", "a": "盡頭右側的陰影裡站著一個人，露出手臂（約 11–14 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）"},
+  {"id": "B11530204", "a": "【解答卡】\n改了什麼：左側的艙門打開了一半\n位置代號：A 左牆\n出現時間：5 秒–6 秒\n設計理由：身處混亂的寒冰監測站，不受控制的艙門可以給人在這裡彷彿有別人，或著單獨在此如何求生的荒蕪感"},
+  {"id": "B11530234", "a": "左側石牆邊多了一片白色的長條物（約 15–17 秒）\n\n（這位同學沒有寫說明，這是比對兩支影片整理的，不是本人寫的）", "n": "兩支影片的鏡頭不完全一樣。", "side": 1},
+  {"id": "B11531021", "a": "【解答】\n改了什麼：終點的垃圾袋旁多了斧頭和血跡\n位置代號：E 盡頭\n出現時間：12-18秒\n設計理由：想要傳達有什麼東西被塞進垃圾袋裡了。本來想做一路拖曳到垃圾堆的血痕，但太顯眼了，所以後來改成放斧頭和小灘血漬。"}];
+// 練習用的 3 條不是同學的作品，不會先破梗
+const PIC = window.POSTERS || {};
+const P = [['S01','天花板其中一盞燈變成紅色',true],['S03','走廊盡頭多了一個黑色人影',false],['S05','盡頭的門被打開了，只剩一片黑',true]];
+const M = [['暖身','連續<strong>5</strong>條即過關'],['八號出口','連續<strong>8</strong>條即過關'],['無盡','答錯<strong>1</strong>次就結束']];
+const GOAL = [5, 8, Infinity];
+let mode = 0, streak = 0, phase = '', res = [], cur = null, last = -1, deck = [], ahead = [], train = [], calm = 0, prac = false, state = '', from = 'start', timer = 0, view = 'v', like = 'v', ticket = 0, best = false, open1 = false;
+// 無盡模式的最高分，只記在這台電腦的瀏覽器
+let top1 = 0; try { top1 = +localStorage.getItem('corridor_best') || 0; } catch (e) {}
+function keep(n){ if (n > top1){ top1 = n; try { localStorage.setItem('corridor_best', n); } catch (e) {} return true; } return false; }
+// 作答紀錄：只存在這台電腦的瀏覽器，seen_answers 記下作答前有沒有開過解答篇
+let logs = [], peek = 0, runId = '', tRef = 0, tTest = 0, lookMs = 0, replays = 0;
+try { logs = JSON.parse(localStorage.getItem('corridor_logs') || '[]'); peek = +localStorage.getItem('corridor_peek') || 0; } catch (e) {}
+function note(row){ logs.push(row); logs = logs.slice(-5000); try { localStorage.setItem('corridor_logs', JSON.stringify(logs)); } catch (e) {} }
+const v = $('v'), vA = $('vA'), vB = $('vB');
+const run = x => { const p = x.play(); if (p && p.catch) p.catch(() => {}); };
+
+$('cards').innerHTML = M.map((m, k) => `<label class="card"><input type="radio" name="mode" value="${k}" aria-label="${m[0]}"><b>${m[0]}</b><span>${m[1]}</span></label>`).join('');
+// 星星：每個瀏覽器對每件作品最多一顆，可以收回
+let stars = []; try { stars = JSON.parse(localStorage.getItem('corridor_stars') || '[]'); } catch (e) {}
+function names(){ const k = $('who').value; $('who').innerHTML = W.map((w, j) => `<option value="${j}">${stars.includes(w.id) ? '⭐ ' : ''}${w.id}</option>`).join(''); if (k) $('who').value = k; }
+function starred(){ const on = stars.includes(W[+$('who').value].id); $('star').classList.toggle('on', on); $('star').setAttribute('aria-pressed', on); }
+names();
+const pick = k => { mode = k; all('.card').forEach((c, j) => { c.classList.toggle('on', j === k); c.firstElementChild.checked = j === k; }); };
+all('.card>input').forEach((r, k) => r.onchange = () => pick(k));
+pick(0);
+
+function go(s){
+  clearTimeout(timer); sleep(); [v, vA, vB].forEach(x => x.pause());
+  const now = all('.scr').find(x => !x.hidden).id;
+  if (s === 'ans' && now !== 'ans') from = now === 'game' ? 'start' : now;
+  all('.scr').forEach(x => x.hidden = x.id !== s);
+  ticket++; clearInterval(sync);
+  if (s === 'start'){ if (R.A.empty()) R.A.next(); wake('C'); }
+  if (s === 'modes'){ R.M.next(); if (!still) swap = setInterval(() => R.M.next(), 7000); }
+  if (s === 'modes'){ prac = false; look2(1); }
+  if (s === 'game') begin();
+  if (s === 'end') ending();
+  if (s === 'ans'){ load(+$('who').value, open1); open1 = false; }
+}
+// ---------- 影片 ----------
+// 正常版和異變版都先整支載好才開始走，不然第二次會因為多等一下而露餡
+const box1 = new Map();
+const url = (k, kind) => k < 0 ? `videos/practice/${P[-1 - k][0]}_${kind}.mp4` : `../ue5-1151-anomaly/videos/${W[k].id}_${kind}.mp4`;
+const pair = k => [url(k, 'normal'), url(k, 'danger')];
+function get(u){
+  if (!box1.has(u)){
+    const e = {u: '', p: null};
+    e.p = fetch(u).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).then(b => e.u = URL.createObjectURL(b));
+    e.p.catch(() => box1.delete(u)); box1.set(u, e);
+  }
+  return box1.get(u).p;
+}
+function prune(want){ for (const [u, e] of box1) if (!want.includes(u) && e.u){ URL.revokeObjectURL(e.u); box1.delete(u); } }
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// 全部走廊洗牌各走一次，走完再洗牌；這次有沒有異變每次重抽，最多連續 2 條正常
+function draw(){
+  if (!deck.length){ deck = shuffle(W.map((w, k) => k)); if (deck[deck.length - 1] === last) deck.unshift(deck.pop()); }
+  const bad = calm >= 2 || Math.random() < .5; calm = bad ? 0 : calm + 1;
+  return {k: last = deck.pop(), bad};
+}
+// 先抽好後面 n 條，趁玩家在看的時候載入
+function look2(n){ while (ahead.length < n) ahead.push(draw()); ahead.forEach(x => pair(x.k).forEach(u => get(u).catch(() => {}))); }
+
+function begin(){
+  streak = 0; res = []; cur = null; state = ''; best = false; runId = Math.random().toString(36).slice(2, 8);
+  if (prac){ train = shuffle(P.map((p, j) => ({k: -1 - j, bad: p[2]}))); train.forEach(x => pair(x.k).forEach(u => get(u).catch(() => {}))); }
+  corridor();
+}
+function clip(kind){
+  const u = url(cur.k, kind), e = box1.get(u), off = kind === 'danger' && cur.k >= 0 ? (W[cur.k].off || 0) / 30 : 0;
+  v.onerror = () => { v.onerror = null; v.src = u; run(v); }; // 整支載好的檔放不出來，就直接播原檔
+  v.onloadedmetadata = () => { if (off > 0) v.currentTime = off; }; // 兩支開頭差很多的，從同一個位置開始走
+  v.src = e && e.u || u; run(v);
+}
+// 按鈕停用時把焦點放掉，方向鍵才不會被吃掉
+function loose(){ const a = document.activeElement; if (a && a.disabled) a.blur(); }
+function board(){
+  const e = mode === 2 && !prac;
+  $('n').textContent = streak; $('nL').textContent = prac ? '練習' : e ? '分' : '號出口';
+  $('cL').textContent = e ? '最高' : '第'; $('c').textContent = e ? top1 : res.length + 1; $('cR').textContent = e ? '分' : '條走廊';
+}
+async function corridor(again){
+  const my = ++ticket;
+  if (!again) cur = prac ? train.pop() : (look2(1), ahead.shift());
+  phase = 'load'; $('flash').hidden = true; board();
+  $('back').disabled = $('fwd').disabled = $('again').disabled = true; loose();
+  $('fwd').innerHTML = '→<br>記住了<small>走進去</small>'; $('hint').textContent = '先記住正常的樣子';
+  v.pause(); $('redo').hidden = true; $('loadT').textContent = '載入走廊…';
+  const wait = setTimeout(() => { if (my === ticket) $('load').hidden = false; }, 150);
+  try { await Promise.all(pair(cur.k).map(get)); }
+  catch (e){
+    clearTimeout(wait); if (my !== ticket) return;
+    $('load').hidden = false; $('loadT').textContent = '這條走廊載不下來，請檢查網路。'; $('redo').hidden = false; $('redo').focus(); return;
+  }
+  clearTimeout(wait); if (my !== ticket) return;
+  $('load').hidden = true; phase = 'look'; $('fwd').disabled = false; tRef = performance.now(); clip('normal');
+  if (!prac) look2(2);
+  prune([cur, ...ahead].flatMap(x => pair(x.k)));
+}
+function test(){
+  phase = 'test'; tTest = performance.now(); lookMs = Math.round(tTest - tRef); replays = 0; $('back').disabled = false; $('again').disabled = true;
+  $('fwd').innerHTML = '→<br>前進<small>沒有異變</small>';
+  $('hint').textContent = '有沒有哪裡不一樣？';
+  clip(cur.bad ? 'danger' : 'normal');
+}
+function answer(bad){
+  if (phase !== 'test') return;
+  const ms = Math.round(performance.now() - tTest); if (ms < 400) return; // 連按兩下不算作答
+  phase = 'wait'; v.pause(); $('back').disabled = $('fwd').disabled = $('again').disabled = true;
+  loose(); const ok = bad === cur.bad, endless = mode === 2 && !prac; res.push({k: cur.k, bad: cur.bad, ok});
+  if (!prac) note({time: new Date().toLocaleString('sv-SE'), run: runId, mode: M[mode][0], corridor: res.length, work_id: W[cur.k].id, shown: cur.bad ? 'danger' : 'normal', answer: bad ? 'back' : 'forward', correct: ok ? 1 : 0, rt_ms: ms, look_ms: lookMs, replays, streak_before: streak, seen_answers: peek});
+  if (ok) streak++; else if (!endless) streak = 0;
+  if (endless && keep(streak)){ best = true; $('c').textContent = top1; }
+  $('n').textContent = streak; $('flash').className = ok ? 'good' : 'bad';
+  $('flash').textContent = ok ? (endless ? '答對了，加 1 分' : '答對了') : endless ? `答錯了，拿到 ${streak} 分` : '答錯了，回到 0 號'; $('flash').hidden = false;
+  if (prac) $('flash').innerHTML = `<div>${ok ? '答對了' : '答錯了'}<small>${cur.bad ? '異變：' + P[-1 - cur.k][1] : '這條是正常的，沒有異變'}</small></div>`;
+  timer = setTimeout(() => {
+    if (prac) return res.length < 3 ? corridor() : go('modes');
+    if (endless ? !ok : streak >= GOAL[mode]){ state = endless ? 'over' : 'win'; go('end'); }
+    else corridor();
+  }, prac ? 2600 : 1300);
+}
+v.onended = () => { if (phase === 'look') test(); else if (phase === 'test'){ $('again').disabled = false; $('hint').textContent = '走完了，前進還是回頭？'; } };
+$('fwd').onclick = () => phase === 'look' ? test() : answer(false);
+$('back').onclick = () => answer(true);
+$('quit').onclick = () => { state = 'quit'; go(res.length && !prac ? 'end' : 'modes'); }; // 還沒作答就放棄，直接回選模式
+$('again').onclick = () => { $('again').disabled = true; replays++; $('hint').textContent = '有沒有哪裡不一樣？'; clip(cur.bad ? 'danger' : 'normal'); };
+$('redo').onclick = () => corridor(true);
+
+function ending(){
+  const hit = res.filter(x => x.ok).length, e = mode === 2, miss = new Map();
+  res.forEach(x => { if (!x.ok) miss.set(x.k, x.bad); });
+  $('score').hidden = !e; $('pts').textContent = streak; $('csvMsg').textContent = '';
+  $('endT').textContent = state === 'over' ? '遊戲結束' : state === 'win' ? '你抵達出口了' : '到這裡放棄';
+  $('sum').textContent = (e ? (best ? '新紀錄！' : `最高紀錄 ${top1} 分。`) : `走了 ${res.length} 條，答對 ${hit} 條。`) + (miss.size ? '點下面的作品看解答。' : '沒有任何走廊騙過你。');
+  $('works').innerHTML = [...miss].map(([k, bad]) => `<button class="work miss" data-w="${k}"><img src="${PIC[W[k].id] || ''}" alt=""><span><b>${W[k].id}</b>　${bad ? '有異變，你沒發現' : '其實是正常的'}</span><u>看解答</u></button>`).join('');
+}
+$('csv').onclick = async () => {
+  if (!logs.length){ $('csvMsg').textContent = '還沒有紀錄。'; return; }
+  const cols = Object.keys(logs[0]), csv = [cols.join(',')].concat(logs.map(l => cols.map(c => `"${String(l[c] ?? '').replace(/"/g, '""')}"`).join(','))).join('\n');
+  try { await navigator.clipboard.writeText(csv); $('csvMsg').textContent = `已複製 ${logs.length} 筆，可以直接貼到試算表。`; }
+  catch (e){ $('csvMsg').textContent = '這個瀏覽器不讓網頁複製，請換一個瀏覽器試試。'; }
+};
+
+// ---------- 解答篇 ----------
+let sync = 0, gap = 0, going = true;
+async function load(k, show){
+  const my = ++ticket, w = W[k];
+  if (!peek){ peek = 1; try { localStorage.setItem('corridor_peek', 1); } catch (e) {} }
+  $('who').value = k; starred(); $('prev').disabled = !k; $('nxt').disabled = k === W.length - 1;
+  $('text').textContent = w.a; if (w.n){ const p = document.createElement('p'); p.textContent = w.n; $('text').append(p); }
+  $('text').hidden = !show; $('text').scrollTop = 0; $('show').setAttribute('aria-expanded', !!show); $('show').textContent = show ? '收起答案' : '看答案';
+  view = w.side ? 'two' : like; gap = (w.off || 0) / 30; going = true; $('pp').textContent = '暫停'; $('seek').value = 0; lay();
+  clearInterval(sync); vA.pause(); vB.pause(); vA.removeAttribute('src'); vB.removeAttribute('src'); vA.load(); vB.load();
+  $('lA').textContent = $('lB').textContent = '載入中…';
+  const us = pair(k); let got = us;
+  try { got = await Promise.all(us.map(get)); } catch (e) {}
+  if (my !== ticket) return;
+  prune([...us, ...ahead.flatMap(x => pair(x.k))]);
+  [vA, vB].forEach((x, j) => { x.onerror = () => { x.onerror = () => { $(j ? 'lB' : 'lA').textContent = '載不下來，請重新整理'; }; if (got[j] !== us[j]){ x.src = us[j]; run(x); } else x.onerror(); }; x.src = got[j]; });
+  $('lB').textContent = '異變版'; lay();
+  jump(0); sync = setInterval(keepUp, 100);
+}
+// 兩支對齊在同一個位置；正常版走到 t，異變版就走到 t + gap
+function jump(t){ t = Math.max(t, -gap, 0); vA.currentTime = t; vB.currentTime = Math.max(0, t + gap); if (going){ run(vA); run(vB); } }
+function keepUp(){
+  if (!going || !vA.duration || !vB.duration) return;
+  if (vA.ended){ jump(0); return; }
+  $('seek').value = vA.currentTime / vA.duration * 1000;
+  const want = vA.currentTime + gap, d = vB.currentTime - want;
+  if (want >= vB.duration - .05){ vB.playbackRate = 1; return; }
+  if (Math.abs(d) > .2){ vB.currentTime = want; if (vB.paused) run(vB); }
+  vB.playbackRate = Math.abs(d) > .015 ? 1 - Math.max(-.25, Math.min(.25, d * 4)) : 1;
+}
+function lay(){
+  const cut = view === 'v' || view === 'h', tall = view === 'h', p = $('cut').value / 100;
+  $('duo').className = view === 'v' ? '' : view; $('red').hidden = view !== 'red';
+  all('[data-v]').forEach(b => { b.classList.toggle('on', b.dataset.v === view); b.setAttribute('aria-pressed', b.dataset.v === view); });
+  $('cut').hidden = $('cutL').hidden = !cut;
+  if (vA.getAttribute('src')) $('lA').textContent = view !== 'red' ? '正常版' : W[+$('who').value].side ? '紅色是不一樣的地方。這組的鏡頭不同，整片都會紅' : '紅色是兩支不一樣的地方';
+  // 分割線要對準影片本身，不是黑邊
+  const b = $('duo').getBoundingClientRect(), w = Math.min(b.width, b.height * 16 / 9), h = w * 9 / 16;
+  const at = tall ? (b.height - h) / 2 + h * p : (b.width - w) / 2 + w * p;
+  vB.style.clipPath = !cut ? 'none' : tall ? `inset(${at}px 0 0 0)` : `inset(0 0 0 ${at}px)`;
+  $('ln').style.left = tall ? '' : at + 'px'; $('ln').style.top = tall ? at + 'px' : '';
+  cancelAnimationFrame(paint); if (view === 'red') paint = requestAnimationFrame(diff);
+}
+// 紅色差異：把兩支同一格相減，不一樣的地方塗紅
+let paint = 0;
+const cv = $('red'), cx = cv.getContext('2d'), aux = document.createElement('canvas'), ax = aux.getContext('2d', {willReadFrequently: true});
+aux.width = cv.width; aux.height = cv.height;
+function grab(x){ ax.drawImage(x, 0, 0, aux.width, aux.height); return ax.getImageData(0, 0, aux.width, aux.height).data; }
+function diff(){
+  if (view !== 'red' || $('ans').hidden) return;
+  paint = requestAnimationFrame(diff);
+  if (vA.readyState < 2 || vB.readyState < 2) return;
+  const a = grab(vA), b = grab(vB), im = cx.createImageData(cv.width, cv.height), o = im.data;
+  for (let i = 0; i < a.length; i += 4){
+    const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+    const s = Math.max(0, Math.min(1, (d - 12) * 6 / 255)), g = (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) * .55;
+    o[i] = g + (255 - g) * s; o[i + 1] = o[i + 2] = g * (1 - s) + 30 * s; o[i + 3] = 255;
+  }
+  cx.putImageData(im, 0, 0);
+}
+// ---------- 開始畫面的背景 ----------
+// 兩邊都只播正常版，不會破梗
+const BG = W.map(w => w.id);
+const still = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+const touch = window.matchMedia && matchMedia('(hover:none)').matches;
+let bag = [], side = '', swap = 0, turn = 0, raf = 0, down = false;
+function draw1(){ if (!bag.length) bag = shuffle(BG.slice()); return bag.pop(); }
+function reel(door){
+  const vs = [...door.querySelectorAll('video')]; let k = 1, off = 0;
+  return {
+    next(){
+      const a = vs[k], b = vs[1 - k], id = draw1();
+      b.poster = PIC[id] || ''; b.src = `../ue5-1151-anomaly/videos/${id}_normal.mp4`; clearTimeout(off);
+      if (!still) run(b);
+      b.classList.add('up'); a.classList.remove('up'); k = 1 - k;
+      off = setTimeout(() => a.pause(), 900);
+    },
+    play(){ if (!still && vs[k].getAttribute('src')) run(vs[k]); },
+    stop(){ clearTimeout(off); vs.forEach(x => x.pause()); },
+    empty: () => !vs[k].getAttribute('src')
+  };
+}
+const R = {C: reel($('dC')), A: reel($('dA')), M: reel($('side'))};
+function line(p){
+  const x = (p * 100).toFixed(2) + '%';
+  $('shade').style.clipPath = down ? `inset(${x} 0 0 0)` : `inset(0 0 0 ${x})`;
+  $('line').style.cssText = down ? `left:0;right:0;top:${x};height:4px;margin-top:-2px` : `top:0;bottom:0;left:${x};width:4px;margin-left:-2px`;
+}
+// 白線拉完一趟就換下一條走廊，左右和上下輪流
+function sweep(){
+  cancelAnimationFrame(raf); line(still ? .5 : 0); if (still) return;
+  let t0 = 0;
+  const step = t => {
+    if (side !== 'A') return;
+    t0 = t0 || t; const p = Math.min(1, (t - t0) / 5000);
+    line(p < .5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p));
+    if (p < 1) raf = requestAnimationFrame(step);
+    else swap = setTimeout(() => { down = !down; line(0); R.A.next(); sweep(); }, 1200);
+  };
+  raf = requestAnimationFrame(step);
+}
+function wake(s){
+  if (side === s) return;
+  sleep(); side = s;
+  $('dC').classList.toggle('on', s === 'C'); $('dA').classList.toggle('on', s === 'A');
+  if (R[s].empty()) R[s].next(); else R[s].play();
+  if (s === 'A') sweep();
+  else if (!still) swap = setInterval(() => R.C.next(), 7000);
+  // 手機沒有滑鼠可以移，兩邊輪流動
+  if (touch && !still) turn = setTimeout(() => wake(s === 'C' ? 'A' : 'C'), 14000);
+}
+function sleep(){ side = ''; clearTimeout(swap); clearInterval(swap); clearTimeout(turn); cancelAnimationFrame(raf); R.C.stop(); R.A.stop(); R.M.stop(); }
+for (const [s, d] of [['C', $('dC')], ['A', $('dA')]]){
+  if (!touch) d.addEventListener('pointerenter', () => wake(s));
+  d.addEventListener('focus', () => wake(s));
+}
+const box = new ResizeObserver(lay); box.observe($('duo'));
+$('cut').oninput = lay;
+$('duo').addEventListener('pointerdown', e => { if (view !== 'v' && view !== 'h' || e.target.closest('#text')) return; $('duo').setPointerCapture(e.pointerId); drag(e); });
+$('duo').addEventListener('pointermove', e => { if ((view === 'v' || view === 'h') && $('duo').hasPointerCapture && $('duo').hasPointerCapture(e.pointerId)) drag(e); });
+function drag(e){
+  const b = $('duo').getBoundingClientRect(), w = Math.min(b.width, b.height * 16 / 9), h = w * 9 / 16;
+  $('cut').value = (view === 'h' ? (e.clientY - b.top - (b.height - h) / 2) / h : (e.clientX - b.left - (b.width - w) / 2) / w) * 100; lay();
+}
+$('seek').oninput = e => { if (vA.duration) jump(e.target.value / 1000 * vA.duration); };
+$('prev').onclick = () => load(+$('who').value - 1);
+$('nxt').onclick = () => load(+$('who').value + 1);
+all('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; if (view !== 'two') like = view; lay(); });
+$('star').onclick = () => {
+  const id = W[+$('who').value].id; stars = stars.includes(id) ? stars.filter(x => x !== id) : [...stars, id];
+  try { localStorage.setItem('corridor_stars', JSON.stringify(stars)); } catch (e) {}
+  names(); starred();
+};
+$('who').onchange = e => load(+e.target.value);
+$('show').onclick = () => { const h = $('text').hidden = !$('text').hidden; $('show').setAttribute('aria-expanded', !h); $('show').textContent = h ? '看答案' : '收起答案'; };
+$('pp').onclick = () => { going = !going; if (going) jump(vA.currentTime); else { vA.pause(); vB.pause(); } $('pp').textContent = going ? '暫停' : '播放'; };
+$('ansBack').onclick = () => go(from);
+
+$('full').hidden = !document.fullscreenEnabled;
+document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? '離開全螢幕' : '全螢幕'; });
+$('full').onclick = () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); };
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'), w = e.target.closest('[data-w]');
+  if (g) go(g.dataset.go); else if (w){ $('who').value = w.dataset.w; open1 = true; go('ans'); }
+});
+$('run').onclick = $('retry').onclick = () => { prac = false; go('game'); };
+$('prac').onclick = () => { prac = true; go('game'); };
+document.addEventListener('keydown', e => {
+  if (!$('start').hidden){
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown'){ e.preventDefault(); $('dA').focus(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp'){ e.preventDefault(); $('dC').focus(); }
+    if (e.key === 'Enter' && document.activeElement === document.body) (side === 'A' ? $('dA') : $('dC')).click();
+  }
+  if ($('game').hidden || e.repeat) return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); $('fwd').click(); }
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); $('back').click(); }
+});
+go('start');
+}
+</script>
+</body>
+</html>

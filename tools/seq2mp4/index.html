@@ -366,7 +366,11 @@ footer { font-size: 12px; color: var(--muted); }
   // Split an H.264 access unit into NAL units. Handles Annex B (start codes) and
   // 4-byte length-prefixed (AVCC) layouts, since browsers output either.
   function splitNals(b) {
-    const isAnnexB = (b[0] === 0 && b[1] === 0 && (b[2] === 1 || (b[2] === 0 && b[3] === 1)));
+    // A length prefix of 00 00 01 xx looks like a start code, so check whether the
+    // length prefixes add up to the whole chunk before treating it as Annex B.
+    let end = 0;
+    while (end + 4 <= b.length) end += 4 + ((b[end] << 24 | b[end + 1] << 16 | b[end + 2] << 8 | b[end + 3]) >>> 0);
+    const isAnnexB = end !== b.length && b[0] === 0 && b[1] === 0 && (b[2] === 1 || (b[2] === 0 && b[3] === 1));
     const out = [];
     if (!isAnnexB) {
       let i = 0;
@@ -387,6 +391,10 @@ footer { font-size: 12px; color: var(--muted); }
     if (start >= 0 && start < b.length) out.push(b.subarray(start));
     return out.filter((n) => n.length);
   }
+  const avcCSps = (desc) => {      // first SPS inside an avcC record
+    const b = ArrayBuffer.isView(desc) ? new Uint8Array(desc.buffer, desc.byteOffset, desc.byteLength) : new Uint8Array(desc);
+    return (b[5] & 31) ? b.slice(8, 8 + (b[6] << 8 | b[7])) : null;
+  };
   const hex2 = (v) => v.toString(16).padStart(2, "0");
   const avcCodecString = (sps) => "avc1." + hex2(sps[1]) + hex2(sps[2]) + hex2(sps[3]);
   function buildAvcC(sps, pps) {
@@ -398,6 +406,107 @@ footer { font-size: 12px; color: var(--muted); }
     a.set(pps, o + 3);
     return a;
   }
+  // ---------- display order ----------
+  // Some PCs' H.264 encoders output B-frames: frames then arrive in decode order, not
+  // display order. The order is read from the bitstream (picture order count), because
+  // the timestamps a browser hands back cannot be relied on for this.
+  function bitReader(nal, maxBytes) {
+    const b = []; let zeros = 0;           // drop emulation prevention bytes (00 00 03)
+    for (let i = 1; i < nal.length && b.length < maxBytes; i++) {
+      if (zeros >= 2 && nal[i] === 3) { zeros = 0; continue; }
+      zeros = nal[i] === 0 ? zeros + 1 : 0; b.push(nal[i]);
+    }
+    let pos = 0;
+    const u = (n) => { let v = 0; while (n--) { if (pos >> 3 >= b.length) throw new Error("eob"); v = v * 2 + ((b[pos >> 3] >> (7 - (pos & 7))) & 1); pos++; } return v; };
+    const ue = () => { let z = 0; while (u(1) === 0) z++; return z ? 2 ** z - 1 + u(z) : 0; };
+    const se = () => { const k = ue(); return k & 1 ? (k + 1) / 2 : -k / 2; };
+    return { u, ue, se };
+  }
+  function parseSps(nal) {
+    const r = bitReader(nal, 1024);
+    const profile = r.u(8); r.u(16); r.ue();
+    let separatePlanes = 0;
+    if ([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134].includes(profile)) {
+      const chroma = r.ue();
+      if (chroma === 3) separatePlanes = r.u(1);
+      r.ue(); r.ue(); r.u(1);
+      if (r.u(1)) for (let i = 0; i < (chroma === 3 ? 12 : 8); i++) if (r.u(1)) {
+        let last = 8, next = 8;
+        for (let j = 0; j < (i < 6 ? 16 : 64); j++) { if (next) next = (last + r.se() + 256) % 256; last = next || last; }
+      }
+    }
+    const frameNumBits = r.ue() + 4, pocType = r.ue();
+    let pocBits = 0;
+    if (pocType === 0) pocBits = r.ue() + 4;
+    else if (pocType === 1) { r.u(1); r.se(); r.se(); const n = r.ue(); for (let i = 0; i < n; i++) r.se(); }
+    r.ue(); r.u(1); r.ue(); r.ue();
+    return { separatePlanes, frameNumBits, pocType, pocBits, frameMbsOnly: r.u(1) };
+  }
+  // Returns, for each sample in decode order, its position in display order.
+  function displayRanks(samples, spsNal) {
+    const asIs = samples.map((_, i) => i);
+    try {
+      const sps = parseSps(spsNal);
+      if (sps.pocType !== 0) return asIs;  // type 2 never reorders; type 1 is not used by these encoders
+      const max = 2 ** sps.pocBits;
+      let epoch = 0, prevMsb = 0, prevLsb = 0;
+      const keys = samples.map((smp, i) => {
+        const nal = smp.slice, idr = (nal[0] & 31) === 5;
+        const r = bitReader(nal, 64);
+        r.ue(); r.ue(); r.ue();
+        if (sps.separatePlanes) r.u(2);
+        r.u(sps.frameNumBits);
+        if (!sps.frameMbsOnly && r.u(1)) r.u(1);
+        if (idr) { r.ue(); epoch++; prevMsb = prevLsb = 0; }
+        const lsb = r.u(sps.pocBits);
+        let msb = prevMsb;
+        if (lsb < prevLsb && prevLsb - lsb >= max / 2) msb += max;
+        else if (lsb > prevLsb && lsb - prevLsb > max / 2) msb -= max;
+        if (nal[0] & 0x60) { prevMsb = msb; prevLsb = lsb; }   // reference pictures only
+        return { i, epoch, poc: msb + lsb };
+      });
+      const sorted = [...keys].sort((a, b) => a.epoch - b.epoch || a.poc - b.poc || a.i - b.i);
+      if (sorted.some((k, n) => n && k.epoch === sorted[n - 1].epoch && k.poc === sorted[n - 1].poc)) return asIs;
+      const rank = new Array(keys.length);
+      sorted.forEach((k, n) => { rank[k.i] = n; });
+      return rank;
+    } catch { return asIs; }
+  }
+  // Reordered video needs its display times pushed back by `delay` seconds; an edit list
+  // tells players to skip that gap, so the first picture still shows at 0:00.
+  function addEditList(buffer, delay) {
+    const src = new Uint8Array(buffer), dv = new DataView(buffer);
+    const name = (o) => String.fromCharCode(...src.subarray(o + 4, o + 8));
+    const kids = (o) => { const out = {}; let p = o + 8; const end = o + dv.getUint32(o); while (p + 8 <= end) { out[name(p)] = p; p += dv.getUint32(p); } return out; };
+    let moov = -1, mdat = -1;
+    for (let p = 0; p + 8 <= src.length;) {
+      const n = dv.getUint32(p), size = n === 1 ? Number(dv.getBigUint64(p + 8)) : n || src.length - p;
+      if (name(p) === "moov") moov = p; if (name(p) === "mdat") mdat = p;
+      p += size;
+    }
+    const m = kids(moov), t = kids(m.trak), md = kids(t.mdia), stbl = kids(kids(md.minf).stbl);
+    const long = (o) => src[o + 8] === 1;   // version 1 boxes use 64-bit times
+    const movieScale = dv.getUint32(m.mvhd + (long(m.mvhd) ? 28 : 20)), mediaScale = dv.getUint32(md.mdhd + (long(md.mdhd) ? 28 : 20));
+    const durAt = (o, a, b) => (long(o) ? Number(dv.getBigUint64(o + b)) : dv.getUint32(o + a));
+    const dur = durAt(m.mvhd, 24, 32) - Math.round(delay * movieScale);
+    const at = t.tkhd + dv.getUint32(t.tkhd), ADD = 36;
+    const out = new Uint8Array(src.length + ADD), od = new DataView(out.buffer);
+    out.set(src.subarray(0, at)); out.set(src.subarray(at), at + ADD);
+    od.setUint32(at, ADD); out.set([0x65, 0x64, 0x74, 0x73], at + 4);          // edts
+    od.setUint32(at + 8, 28); out.set([0x65, 0x6c, 0x73, 0x74], at + 12);      // elst
+    od.setUint32(at + 20, 1); od.setUint32(at + 24, dur); od.setUint32(at + 28, Math.round(delay * mediaScale)); od.setUint32(at + 32, 0x10000);
+    for (const o of [moov, m.trak]) od.setUint32(o, dv.getUint32(o) + ADD);
+    for (const [o, a, b] of [[m.mvhd, 24, 32], [t.tkhd, 28, 36]]) { if (long(o)) od.setBigUint64(o + b, BigInt(dur)); else od.setUint32(o + a, dur); }
+    if (moov < mdat) {
+      const wide = !stbl.stco, tab = (wide ? stbl.co64 : stbl.stco) + ADD, n = od.getUint32(tab + 12);
+      for (let i = 0; i < n; i++) {
+        if (wide) od.setBigUint64(tab + 16 + i * 8, od.getBigUint64(tab + 16 + i * 8) + BigInt(ADD));
+        else od.setUint32(tab + 16 + i * 4, od.getUint32(tab + 16 + i * 4) + ADD);
+      }
+    }
+    return out.buffer;
+  }
+
   async function pickCodec(w, h, fps, bitrate) {
     const cands = ["avc1.640033", "avc1.640028", "avc1.4d0033", "avc1.4d0028", "avc1.42e01f"];
     for (const codec of cands) {
@@ -443,13 +552,14 @@ footer { font-size: 12px; color: var(--muted); }
     // Browsers differ in what they hand back (Firefox omits decoderConfig), so for H.264
     // we read SPS/PPS out of the bitstream ourselves and build the MP4 sample entry.
     let avcMeta = null;
-    let outCount = 0;   // timestamps are assigned here, in output order, not taken from the browser
+    let outCount = 0;
+    let avcSps = null;
+    const samples = [];  // H.264 samples in decode order; written once the display order is known
     const onChunk = (chunk, meta) => {
-      const ts = Math.round(outCount * frameDurUs), dur = Math.round(frameDurUs);
-      if (picked.mux !== "avc") {
+      if (picked.mux !== "avc") {   // VP9 is always output in display order
         const m = meta && meta.decoderConfig ? meta : { decoderConfig: { codec: config.codec, codedWidth: w, codedHeight: h } };
         const raw = new Uint8Array(chunk.byteLength); chunk.copyTo(raw);
-        muxer.addVideoChunkRaw(raw, chunk.type, ts, dur, m);
+        muxer.addVideoChunkRaw(raw, chunk.type, Math.round(outCount * frameDurUs), Math.round(frameDurUs), m);
         outCount++;
         return;
       }
@@ -458,6 +568,7 @@ footer { font-size: 12px; color: var(--muted); }
       if (!avcMeta) {
         const sps = nals.find((n) => (n[0] & 31) === 7), pps = nals.find((n) => (n[0] & 31) === 8);
         const desc = meta && meta.decoderConfig && meta.decoderConfig.description;
+        avcSps = sps || (desc && avcCSps(desc));
         if (sps && pps) avcMeta = { decoderConfig: { codec: avcCodecString(sps), codedWidth: w, codedHeight: h, description: buildAvcC(sps, pps) } };
         else if (desc) avcMeta = { decoderConfig: { codec: meta.decoderConfig.codec || config.codec, codedWidth: w, codedHeight: h, description: desc } };
         else { encErr = new Error("編碼器沒有輸出 H.264 參數（SPS/PPS）"); return; }
@@ -466,10 +577,21 @@ footer { font-size: 12px; color: var(--muted); }
       let len = 0; for (const n of body) len += 4 + n.length;
       const out = new Uint8Array(len); let o = 0;
       for (const n of body) { out[o] = n.length >>> 24; out[o + 1] = (n.length >>> 16) & 255; out[o + 2] = (n.length >>> 8) & 255; out[o + 3] = n.length & 255; out.set(n, o + 4); o += 4 + n.length; }
-      if (!out.length) return;   // a chunk carrying only parameter sets is not a frame
-      muxer.addVideoChunkRaw(out, chunk.type, ts, dur, avcMeta);
+      const slice = body.find((n) => { const t = n[0] & 31; return t === 1 || t === 5; });
+      if (!slice) return;   // a chunk carrying only parameter sets is not a frame
+      samples.push({ data: out, type: chunk.type, slice: slice.slice(0, 96) });
       outCount++;
-          };
+    };
+    // Write the collected samples; returns by how many frames the display times were pushed back.
+    const writeSamples = () => {
+      const rank = avcSps ? displayRanks(samples, avcSps) : samples.map((_, i) => i);
+      let delay = 0; rank.forEach((r, i) => { delay = Math.max(delay, i - r); });
+      samples.forEach((smp, i) => {
+        const dts = Math.round(i * frameDurUs), pts = Math.round((rank[i] + delay) * frameDurUs);
+        muxer.addVideoChunkRaw(smp.data, smp.type, pts, Math.round(frameDurUs), avcMeta, pts - dts);
+      });
+      return delay;
+    };
     const encoder = new VideoEncoder({
       output: (chunk, meta) => { try { onChunk(chunk, meta); } catch (e) { encErr = e; } },
       error: (e) => { encErr = e; },
@@ -480,6 +602,7 @@ footer { font-size: 12px; color: var(--muted); }
     const ctx = canvas.getContext("2d", { alpha: false });
     const frameDur = 1e6 / fps;
     const t0 = performance.now();
+    let delay = 0;
     // decode a few frames ahead
     const AHEAD = 4; const pending = [];
     const load = (i) => createImageBitmap(frames[i]);
@@ -507,6 +630,7 @@ footer { font-size: 12px; color: var(--muted); }
       setStatus("收尾中…", 1);
       await encoder.flush();
       if (encErr) throw encErr;
+      delay = writeSamples();
       muxer.finalize();
     } catch (e) {
       pending.forEach((p) => p.then((b) => b.close()).catch(() => {}));
@@ -517,7 +641,7 @@ footer { font-size: 12px; color: var(--muted); }
     encoder.close();
 
     if (outCount < frames.length) showWarn(`編碼器少輸出了 ${frames.length - outCount} 格，影片會比預期短 ${((frames.length - outCount) / fps).toFixed(2)} 秒。如果在意，請改用 Chrome 或 Edge 重轉。`);
-    outBlob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+    outBlob = new Blob([delay ? addEditList(muxer.target.buffer, delay / fps) : muxer.target.buffer], { type: "video/mp4" });
     outName = (($("name").value || "output").trim().replace(/\.mp4$/i, "").replace(/[\\/:*?"<>|]/g, "_") || "output") + ".mp4";
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     setStatus(`完成，花了 ${secs} 秒　·　${(outBlob.size / 1048576).toFixed(1)} MB`, 1);
@@ -567,10 +691,10 @@ footer { font-size: 12px; color: var(--muted); }
     <span class="said" id="anikiSaid" role="status"></span>
   </div>
   <div class="foot">
-    <p>原版：2026-10-26 · 最後更新：2026-12-13（v1.0）· <a href="../../">更多作品</a></p>
+    <p>原版：2026-10-26 · 最後更新：2026-12-30（v1.1）· <a href="../../">更多作品</a></p>
     <details>
       <summary>更新紀錄</summary>
-      <ul><li>v1.0（2026-12-13）：放上網站。拖入序列圖資料夾或圖片檔，選每秒張數與畫質，在瀏覽器裡壓成 MP4 下載。網站版加上分享按鈕、次數統計、頁尾日期與更新紀錄。</li></ul>
+      <ul><li>v1.1（2026-12-30）：修正有些電腦轉出來的影片播放時會抖動、像掉幀的問題：編碼器輸出的順序和播放順序不同時，現在會照正確的播放順序寫進 MP4。</li><li>v1.0（2026-12-13）：放上網站。拖入序列圖資料夾或圖片檔，選每秒張數與畫質，在瀏覽器裡壓成 MP4 下載。網站版加上分享按鈕、次數統計、頁尾日期與更新紀錄。</li></ul>
     </details>
   </div>
 </div>
